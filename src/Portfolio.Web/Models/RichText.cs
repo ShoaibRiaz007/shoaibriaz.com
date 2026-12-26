@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Portfolio.Models;
@@ -21,7 +22,8 @@ public static partial class RichText
     public sealed record Paragraph(IReadOnlyList<Inline> Content) : Block;
     public sealed record BulletList(IReadOnlyList<IReadOnlyList<Inline>> Items) : Block;
 
-    public sealed record NumberedList(IReadOnlyList<IReadOnlyList<Inline>> Items) : Block;
+    /// <summary>Starts at the typed number, so steps split by a blank line or a code block keep counting.</summary>
+    public sealed record NumberedList(IReadOnlyList<IReadOnlyList<Inline>> Items, int Start = 1) : Block;
     public sealed record Image(string Alt, string Src) : Block;
 
     public abstract record Inline;
@@ -38,6 +40,7 @@ public static partial class RichText
         var paragraph = new List<string>();
         var bullets = new List<IReadOnlyList<Inline>>();
         var numbered = new List<IReadOnlyList<Inline>>();
+        var numberedStart = 1;
         var codeLines = new List<string>();
         var inCodeBlock = false;
         var codeLang = "";
@@ -51,7 +54,7 @@ public static partial class RichText
         {
             if (bullets.Count > 0) blocks.Add(new BulletList(bullets.ToList()));
             bullets.Clear();
-            if (numbered.Count > 0) blocks.Add(new NumberedList(numbered.ToList()));
+            if (numbered.Count > 0) blocks.Add(new NumberedList(numbered.ToList(), numberedStart));
             numbered.Clear();
         }
 
@@ -108,7 +111,8 @@ public static partial class RichText
             {
                 FlushParagraph();
                 if (bullets.Count > 0) FlushBullets();
-                numbered.Add(Inlines(item.Groups[1].Value));
+                if (numbered.Count == 0) numberedStart = int.Parse(item.Groups["number"].Value, CultureInfo.InvariantCulture);
+                numbered.Add(Inlines(item.Groups["text"].Value));
             }
             else if (ImageLine().Match(line) is { Success: true } image && SafeImage(image.Groups["src"].Value) is { } src)
             {
@@ -206,13 +210,14 @@ public static partial class RichText
     [GeneratedRegex(@"\{([a-z_]+)\}")]
     private static partial Regex Placeholder();
 
-    [GeneratedRegex(@"^\d{1,3}\. +(.+)$")]
+    [GeneratedRegex(@"^(?<number>[0-9]{1,3})\. +(?<text>.+)$")]
     private static partial Regex NumberedLine();
 
     [GeneratedRegex(@"^!\[(?<alt>[^\]]*)\]\((?<src>[^)\s]+)\)$")]
     private static partial Regex ImageLine();
 
-    // Italic needs text right inside the asterisks and none right outside, so "2 * 3" and "a*b*c" stay as typed.
-    [GeneratedRegex(@"\*\*(?<bold>[^*]+)\*\*|(?<![\w*])\*(?<em>[^*\s](?:[^*]*[^*\s])?)\*(?![\w*])|`(?<code>[^`]+)`|\[(?<label>[^\]]+)\]\((?<href>[^)\s]+)\)")]
+    // Italic starts like a word (also ".NET", "#1" or an opening quote or bracket) and has no text right outside its asterisks, so "2 * 3",
+    // "a*b*c" and "*.cs,*.js" stay as typed.
+    [GeneratedRegex(@"\*\*(?<bold>[^*]+)\*\*|(?<![\w*])\*(?<em>(?:[\w#$]|\.(?=[A-Z])|[""\'“‘(](?=\S))(?:[^*]*[^*\s])?)\*(?![\w*])|`(?<code>[^`]+)`|\[(?<label>[^\]]+)\]\((?<href>[^)\s]+)\)")]
     private static partial Regex InlineToken();
 }

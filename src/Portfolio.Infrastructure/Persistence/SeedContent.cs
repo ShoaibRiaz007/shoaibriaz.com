@@ -214,7 +214,7 @@ public static class SeedContent
             Solution = "Engineered a generic ObservableProperty<T> system with automated subscription management tied directly to Unity MonoBehaviour lifecycles.\nImplemented zero-allocation value comparisons and event dispatching for primitive and struct types to avoid garbage collection spikes.\nAdded ready-made serializable types for common primitives and Unity structs, so values show in the inspector.",
             Outcome = "Open-sourced on GitHub under the MIT license, with a stress-test sample for the Unity Profiler.\nEliminated UI polling overhead across game components, improving frame budget predictability and architectural modularity.",
             Highlights = "Zero-allocation event dispatch for value types preventing garbage collection spikes\nAutomated unsubscription tied to Unity GameObject destruction preventing memory leaks\nSerializable types for common primitives and Unity structs",
-            TechStack = "Unity, C#, Reactive Programming, Memory Optimization, Custom Inspectors",
+            TechStack = "Unity, C#, Reactive Programming, Memory Optimization",
             GitHubUrl = "https://github.com/ShoaibRiaz007/Observable-Properties-System-for-Unity",
         },
         new()

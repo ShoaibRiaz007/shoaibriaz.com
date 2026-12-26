@@ -26,9 +26,10 @@
                 <span asp-validation-for="Title" class="field-error"></span>
             </div>
             <div class="field span-2">
-                <label asp-for="Summary" class="form-label"></label>
-                <textarea asp-for="Summary" class="form-control" rows="3" maxlength="500" aria-describedby="Summary-help"></textarea>
+                <label asp-for="Summary" class="form-label">Summary <span class="req">Required</span></label>
+                <textarea asp-for="Summary" class="form-control" rows="3" maxlength="500" required aria-describedby="Summary-help"></textarea>
                 <div class="field-meta"><span class="field-help" id="Summary-help">One or two sentences. Search results show about the first @PublicSite.DescriptionMax characters.</span></div>
+                <span asp-validation-for="Summary" class="field-error"></span>
             </div>
             <div class="field">
                 <label asp-for="Category" class="form-label"></label>
@@ -98,6 +99,11 @@
                 <select asp-for="PillarSlug" class="form-control" aria-describedby="PillarSlug-help">
                     <option value="">Nothing (stands alone)</option>
                     @foreach (var p in pillars) { <option value="@p.Slug">@p.Title</option> }
+                    @* Its guide may be unmarked for now: keep the link instead of dropping it on save. *@
+                    @if (!string.IsNullOrEmpty(Model.PillarSlug) && pillars.All(p => p.Slug != Model.PillarSlug))
+                    {
+                        <option value="@Model.PillarSlug">@Model.PillarSlug (not a main guide now)</option>
+                    }
                 </select>
                 <div class="field-meta"><span class="field-help" id="PillarSlug-help">Links it to a main guide. Ignored if this is one.</span></div>
             </div>

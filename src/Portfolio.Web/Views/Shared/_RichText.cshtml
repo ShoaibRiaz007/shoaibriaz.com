@@ -58,7 +58,7 @@
             <ul>@foreach (var item in list.Items) { <li>@Inlines(item)</li> }</ul>
             break;
         case RichText.NumberedList list:
-            <ol>@foreach (var item in list.Items) { <li>@Inlines(item)</li> }</ol>
+            <ol start="@(list.Start == 1 ? null : list.Start)">@foreach (var item in list.Items) { <li>@Inlines(item)</li> }</ol>
             break;
         case RichText.Image img:
             <figure><img src="@img.Src" alt="@img.Alt" loading="lazy" decoding="async" /></figure>

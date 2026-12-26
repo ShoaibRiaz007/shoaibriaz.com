@@ -33,9 +33,9 @@
             <summary>Formatting and placeholders</summary>
             <ul>
                 <li><code>## Heading</code> on its own line starts a section.</li>
-                <li><code>- item</code> lines make a bullet list.</li>
+                <li><code>- item</code> lines make a bullet list, <code>1. item</code> lines a numbered one.</li>
                 <li>A blank line starts a new paragraph.</li>
-                <li><code>**bold**</code> and <code>[link text](https://example.com)</code>; links can also be <code>mailto:</code> or a site path like <code>/cv</code>.</li>
+                <li><code>**bold**</code>, <code>*italic*</code> and <code>[link text](https://example.com)</code>; links can also be <code>mailto:</code> or a site path like <code>/cv</code>.</li>
                 @foreach (var (name, meaning) in DefaultPages.PrivacyPlaceholders)
                 {
                     <li><code>{@name}</code> is replaced by @meaning.</li>

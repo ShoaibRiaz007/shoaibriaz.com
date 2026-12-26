@@ -23,11 +23,23 @@ public class RichTextTests
             b => Assert.IsType<RichText.Paragraph>(b));   // unsafe or insecure addresses never become an <img>
     }
 
+    [Fact]
+    public void NumberedSteps_KeepCounting_AcrossABreak()
+    {
+        var lists = RichText.Parse("1. One\n\n2. Two\n```\ncode\n```\n3. Three\n4. Four").OfType<RichText.NumberedList>();
+        Assert.Equal([1, 2, 3], lists.Select(l => l.Start));
+    }
+
     [Theory]
     [InlineData("on *Fruit Ninja*, we", "Fruit Ninja")]
     [InlineData("2 * 3 * 4", null)]
     [InlineData("a*b*c", null)]
     [InlineData("**bold**", null)]
+    [InlineData("Delete *.cs,*.js files.", null)]
+    [InlineData("bin/*, obj/*.", null)]
+    [InlineData("so (*really*) yes", "really")]
+    [InlineData("on *.NET 9* now", ".NET 9")]
+    [InlineData("type \"*\" or \"*\" here", null)]
     public void Inlines_Italic(string text, string? expected)
         => Assert.Equal(expected, RichText.Inlines(text).OfType<RichText.Italic>().SingleOrDefault()?.Value);
 

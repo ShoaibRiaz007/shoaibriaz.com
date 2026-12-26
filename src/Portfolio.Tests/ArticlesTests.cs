@@ -175,10 +175,10 @@ public class ArticlesTests
     public async Task Save_New_MakesTheSlug_AppendsIt_AndStoresOneKindOfLineBreak()
     {
         Seed();
-        var result = await Admin().EditArticle(new Article { Title = "Hello, World!", Body = "a\r\nb\r\n" }, default);
+        var result = await Admin().EditArticle(new Article { Title = "Hello, World!", Summary = "One.\r\nTwo.", Body = "a\r\nb\r\n" }, default);
         Assert.Equal("List", Assert.IsType<RedirectToActionResult>(result).ActionName);
         var saved = _articles.Items.Last();
-        Assert.Equal(("hello-world", "a\nb", _articles.Items.Count), (saved.Slug, saved.Body, saved.SortOrder));
+        Assert.Equal(("hello-world", "One.\nTwo.", "a\nb", _articles.Items.Count), (saved.Slug, saved.Summary, saved.Body, saved.SortOrder));
     }
 
     [Fact]
@@ -209,12 +209,13 @@ public class ArticlesTests
     }
 
     [Theory]
-    [InlineData("", "text", nameof(Article.Title))]
-    [InlineData("Title", " ", nameof(Article.Body))]
-    public async Task Save_WithoutTitleOrText_ShowsTheFormAgain(string title, string body, string field)
+    [InlineData("", "Short.", "text", nameof(Article.Title))]
+    [InlineData("Title", " ", "text", nameof(Article.Summary))]
+    [InlineData("Title", "Short.", " ", nameof(Article.Body))]
+    public async Task Save_WithoutARequiredField_ShowsTheFormAgain(string title, string summary, string body, string field)
     {
         var c = Admin();
-        Assert.IsType<ViewResult>(await c.EditArticle(new Article { Title = title, Body = body }, default));
+        Assert.IsType<ViewResult>(await c.EditArticle(new Article { Title = title, Summary = summary, Body = body }, default));
         Assert.True(c.ModelState.ContainsKey(field));
         Assert.Empty(_articles.Items);
     }
@@ -223,9 +224,9 @@ public class ArticlesTests
     public async Task Save_TooLong_ShowsTheFormAgain_CountingLineBreaksOnce()
     {
         var c = Admin();
-        Assert.IsType<ViewResult>(await c.EditArticle(new Article { Title = "T", Body = new string('x', AdminContentFacade.MaxArticleBodyLength + 1) }, default));
+        Assert.IsType<ViewResult>(await c.EditArticle(new Article { Title = "T", Summary = "S", Body = new string('x', AdminContentFacade.MaxArticleBodyLength + 1) }, default));
         var fits = "x" + string.Concat(Enumerable.Repeat("\r\n", AdminContentFacade.MaxArticleBodyLength - 2)) + "x";
-        Assert.IsType<RedirectToActionResult>(await Admin().EditArticle(new Article { Title = "T", Body = fits }, default));
+        Assert.IsType<RedirectToActionResult>(await Admin().EditArticle(new Article { Title = "T", Summary = "S", Body = fits }, default));
     }
 
     [Fact]

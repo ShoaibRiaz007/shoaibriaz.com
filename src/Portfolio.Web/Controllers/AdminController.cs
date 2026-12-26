@@ -448,6 +448,8 @@ public class AdminController : Controller
     {
         if (string.IsNullOrWhiteSpace(model.Title))
             ModelState.AddModelError(nameof(model.Title), "Give the article a title.");
+        if (string.IsNullOrWhiteSpace(model.Summary))
+            ModelState.AddModelError(nameof(model.Summary), "Write a sentence or two about the article.");
         if (string.IsNullOrWhiteSpace(model.Body))
             ModelState.AddModelError(nameof(model.Body), "Write the article's text.");
         // Measured as stored: browsers send each line break as two characters, saving keeps one.

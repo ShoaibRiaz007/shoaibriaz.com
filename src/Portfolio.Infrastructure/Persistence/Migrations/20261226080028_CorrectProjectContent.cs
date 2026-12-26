@@ -42,6 +42,9 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
             ("observable-properties-system-for-unity", "Highlights",
                 "Custom Unity Inspector drawers for live runtime inspection and state debugging",
                 "Serializable types for common primitives and Unity structs"),
+            ("observable-properties-system-for-unity", "TechStack",
+                "Memory Optimization, Custom Inspectors",
+                "Memory Optimization"),
             ("unity-editor-subclass-selector", "Solution",
                 "Created a searchable, categorized dropdown popup allowing developers to instantiate instances with default or cloned state.",
                 "Created a searchable dropdown that creates an instance of the chosen class."),
@@ -63,8 +66,13 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
             foreach (var (slug, column, old, @new) in Phrases)
                 migrationBuilder.Sql($"""UPDATE "Projects" SET "{column}" = replace("{column}", {Sql(old)}, {Sql(@new)}) WHERE "Slug" = {Sql(slug)};""");
 
+            // The gallery rows go too: they show as broken images, and uploading the same file again would match the old
+            // row and bring the dead address back.
             foreach (var url in LostCovers)
+            {
                 migrationBuilder.Sql($"""UPDATE "Projects" SET "ImageUrl" = '' WHERE "ImageUrl" = {Sql(url)};""");
+                migrationBuilder.Sql($"""DELETE FROM "ProjectMedia" WHERE "Url" = {Sql(url)};""");
+            }
 
             // The launcher showed the diagram project's cover. Its own generated art tells the two apart.
             migrationBuilder.Sql("""

@@ -310,14 +310,19 @@ public class AdminContentFacade : IAdminContentFacade
         // Browsers post CRLF line breaks; one form is stored so lengths and comparisons are stable.
         a.Body = a.Body.Replace("\r\n", "\n").Trim();
         a.Highlights = a.Highlights.Replace("\r\n", "\n").Trim();
+        a.Summary = a.Summary.Replace("\r\n", "\n").Trim();
         if (a.IsPillar) a.PillarSlug = "";
         if (a.Id == 0) { await AppendAsync(_articles, a, ct); return; }
 
         // Read without tracking: the update below attaches the posted instance.
         var oldSlug = (await _articles.FirstOrDefaultAsync(x => x.Id == a.Id, ct))?.Slug;
-        await UpdateKeepingListStateAsync(_articles, a, ct);
-        if (!string.IsNullOrEmpty(oldSlug) && oldSlug != a.Slug)
-            await _articles.UpdateFieldWhereAsync(x => x.PillarSlug == oldSlug, nameof(Article.PillarSlug), a.Slug, ct);
+        // A renamed guide and its articles' links to it change together.
+        await _uow.ExecuteAsync(async token =>
+        {
+            await UpdateKeepingListStateAsync(_articles, a, token);
+            if (!string.IsNullOrEmpty(oldSlug) && oldSlug != a.Slug)
+                await _articles.UpdateFieldWhereAsync(x => x.PillarSlug == oldSlug, nameof(Article.PillarSlug), a.Slug, token);
+        }, ct);
     }
 
     public async Task DeleteArticleAsync(int id, CancellationToken ct = default)
