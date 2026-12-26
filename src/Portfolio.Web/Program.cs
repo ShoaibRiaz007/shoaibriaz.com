@@ -134,6 +134,8 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddOutputCache(options =>
 {
     options.AddPolicy("public-content", b => b.Expire(TimeSpan.FromMinutes(10)).Tag("content"));
+    // Drawn per request otherwise, so a query string can't ask for a fresh drawing.
+    options.AddPolicy("preview-image", b => b.Expire(TimeSpan.FromDays(1)).Tag("content").SetVaryByQuery([]));
 });
 
 var app = builder.Build();

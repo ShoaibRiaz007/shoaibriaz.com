@@ -23,6 +23,7 @@ public static class DependencyInjection
         // Open-generic repository for every aggregate.
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        services.AddScoped<IContentBackup, EfContentBackup>();
 
         // Singleton is safe: PasswordHasher holds no mutable state, only stateless PBKDF2 calls.
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
