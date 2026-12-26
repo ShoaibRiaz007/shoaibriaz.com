@@ -22,7 +22,7 @@ public class PublicContentFacadePublishedTests
     private PublicContentFacade Sut() => new(
         new FakeRepository<Bio>(), new FakeRepository<Service>(), _experiences, _projects, _skills,
         new FakeRepository<Testimonial>(), new FakeRepository<Education>(), new FakeRepository<Certification>(),
-        new FakeRepository<ProjectMedia>());
+        new FakeRepository<ProjectMedia>(), new FakeRepository<Article>());
 
     public PublicContentFacadePublishedTests()
     {
@@ -118,7 +118,7 @@ public class AdminContentFacadeGuardTests
     private AdminContentFacade Sut() => new(
         _bios, new FakeRepository<Service>(), _experiences, _projects, new FakeRepository<Skill>(),
         new FakeRepository<Testimonial>(), new FakeRepository<Education>(), new FakeRepository<Certification>(),
-        _media, new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
+        _media, new FakeRepository<Article>(), new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
 
     private static MemoryStream Pdf() => new(Encoding.ASCII.GetBytes("%PDF-1.7 rest of file"));
 

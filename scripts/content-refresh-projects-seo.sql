@@ -5,6 +5,10 @@
 
 BEGIN;
 
+-- Superseded: the CorrectProjectContent migration fixed claims this text still makes, and projects are edited in the
+-- admin now. Running it would overwrite both, so it stops here.
+DO $$ BEGIN RAISE EXCEPTION 'content-refresh-projects-seo.sql is superseded; edit projects in the admin instead'; END $$;
+
 INSERT INTO "Projects" ("Slug", "Title", "Category", "Summary", "Description", "Highlights", "Metric", "TechStack", "Timeline", "MyRole", "ProjectUrl", "GitHubUrl", "ImageUrl", "Challenge", "Solution", "Outcome", "IsFeatured", "SortOrder", "IsPublished")
 VALUES
 ('ai-diagram-generation-powerpoint',

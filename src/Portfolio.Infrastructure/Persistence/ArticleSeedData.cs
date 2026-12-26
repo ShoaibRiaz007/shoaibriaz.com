@@ -1,40 +1,33 @@
 using Portfolio.Domain.Entities;
 
-namespace Portfolio.Models;
+namespace Portfolio.Infrastructure.Persistence;
 
 /// <summary>
-/// Pre-rendered technical architecture guides and topic clusters for enterprise organic search authority.
-/// Written in <see cref="RichText"/> markup with code blocks, subheadings, and highlights.
+/// The articles a database starts with. Seeded only while the Articles table is empty, so edits made in the admin
+/// are never overwritten. Written in the RichText markup.
 /// </summary>
-public static class DefaultArticles
+public static partial class ArticleSeedData
 {
     public const string PillarSlug = "enterprise-dotnet-9-desktop-architecture-ai-tooling";
 
-    public static readonly Article Pillar = new()
+    public static Article Pillar => new()
     {
         Slug = PillarSlug,
         Title = "Enterprise .NET 9 Desktop Architecture & AI Agent Tooling",
-        Summary = "A comprehensive architectural blueprint for building high-performance, modular Windows desktop applications in .NET 9: multi-process isolation, sub-millisecond Named Pipe IPC, embedded React WebViews, and native Claude GenAI pipeline orchestration.",
+        Summary = "A comprehensive architectural blueprint for building high-performance, modular Windows desktop applications in .NET 9: multi-process isolation, Named Pipe IPC, embedded React WebViews, and native Claude GenAI pipeline orchestration.",
         Category = "Enterprise Architecture",
         TechStack = "C#, .NET 9, WinUI 3, WPF, WebView2, Claude API, Named Pipes",
-        ReadingTime = "12 min read",
         PublishedDate = new DateOnly(2026, 11, 1),
         IsPillar = true,
         PillarSlug = "",
         TargetKeyword = "Enterprise .NET 9 desktop architecture",
-        Highlights =
-        [
-            "Multi-process isolation separating long-lived background workers from UI render loops",
-            "Sub-millisecond IPC bus using JSON-RPC 2.0 over Windows Named Pipes",
-            "Embedding Evergreen WebView2 controls with React micro-frontends in WPF and WinUI 3",
-            "Claude structured output pipelines with rigid schema validation and conversational refinement",
-        ],
+        Highlights = "Multi-process isolation separating long-lived background workers from UI render loops\nLow-latency IPC using JSON-RPC 2.0 over Windows Named Pipes\nEmbedding Evergreen WebView2 controls with React micro-frontends in WPF and WinUI 3\nClaude structured output pipelines with rigid schema validation and conversational refinement",
         Body = """"
             Modern enterprise software demands a delicate balance: the raw computational performance, hardware access, and OS integration of native Windows runtimes, paired with the rapid UI delivery and rich component ecosystems of modern web technologies.
 
             For teams shipping mission-critical desktop suites—such as CAD tools, specialized developer environments, or productivity add-ins inside Microsoft Office—monolithic desktop architectures are no longer viable. Memory leaks in third-party libraries crash host processes, legacy COM threading blocks UI rendering, and rigid build cycles delay feature releases.
 
-            This blueprint presents an end-to-end architecture built and battle-tested in enterprise production on .NET 9.
+            This guide describes the architecture I work with on .NET 9.
 
             ## Architectural Principles
 
@@ -81,10 +74,10 @@ public static class DefaultArticles
             Windows Named Pipes offer significant advantages:
 
             - **Zero Port Footprint:** Named pipes use OS kernel memory objects (`\\.\pipe\PipeName`), avoiding firewall alerts and port binding collisions.
-            - **Access Control Lists (ACLs):** Windows security identifiers (SIDs) guarantee that only processes running in the current user session can connect to the pipe.
-            - **Sub-Millisecond Roundtrips:** By bypassing the TCP network stack entirely, JSON-RPC 2.0 over named pipes achieves roundtrip times under 0.5ms.
+            - **Access Control Lists (ACLs):** Windows security identifiers (SIDs) control who can connect. `PipeOptions.CurrentUserOnly` limits a pipe to the same user account.
+            - **Low Overhead:** Local messages skip the TCP stack and HTTP framing.
 
-            For the detailed implementation guide and benchmarks, read our cluster deep-dive:
+            For the detailed implementation guide, read our cluster deep-dive:
             [How to Implement Low-Latency JSON-RPC 2.0 Over Named-Pipe IPC in WinUI 3](/article/low-latency-json-rpc-named-pipe-ipc-winui-3).
 
             ## Hybrid Web/Native Integration with WebView2
@@ -136,29 +129,22 @@ public static class DefaultArticles
             """",
     };
 
-    public static readonly Article ClusterIpc = new()
+    public static Article ClusterIpc => new()
     {
         Slug = "low-latency-json-rpc-named-pipe-ipc-winui-3",
         Title = "How to Implement Low-Latency JSON-RPC 2.0 Over Named-Pipe IPC in WinUI 3",
-        Summary = "Step-by-step engineering tutorial implementing high-throughput JSON-RPC 2.0 over Windows Named Pipes in C# and WinUI 3, featuring connection resilience, cancellation tokens, and sub-millisecond dispatch benchmarks.",
+        Summary = "Step-by-step engineering tutorial implementing high-throughput JSON-RPC 2.0 over Windows Named Pipes in C# and WinUI 3, covering connection handling, cancellation tokens and UI-thread dispatching.",
         Category = "Desktop & Systems IPC",
         TechStack = "C#, .NET 9, WinUI 3, StreamJsonRpc, Named Pipes",
-        ReadingTime = "8 min read",
         PublishedDate = new DateOnly(2026, 11, 3),
         IsPillar = false,
         PillarSlug = PillarSlug,
         TargetKeyword = "WinUI 3 named pipe IPC JSON-RPC C#",
-        Highlights =
-        [
-            "Sub-millisecond roundtrip latency (~0.4ms) with zero local network port binding",
-            "Duplex bidirectional streaming using StreamJsonRpc and NamedPipeServerStream",
-            "Resilient error recovery: handling pipe disconnection, target restarts, and cancellation",
-            "STA thread dispatching: safely marshaling IPC callbacks into the WinUI 3 UI thread",
-        ],
+        Highlights = "No local network port to bind, and no firewall prompt\nDuplex bidirectional streaming using StreamJsonRpc and NamedPipeServerStream\nResilient error recovery: handling pipe disconnection, target restarts, and cancellation\nSTA thread dispatching: safely marshaling IPC callbacks into the WinUI 3 UI thread",
         Body = """"
             When decomposing a monolithic Windows application into multi-process architectures, inter-process communication (IPC) speed is critical. While HTTP loopback servers or gRPC are common for microservices, on Windows desktop they bring significant friction: port conflicts, firewall permissions, and serialization overhead.
 
-            Windows Named Pipes paired with Microsoft's official `StreamJsonRpc` library provide an industrial-strength solution: sub-millisecond latency, duplex streaming, and zero network configuration.
+            Windows Named Pipes paired with Microsoft's official `StreamJsonRpc` library provide an industrial-strength solution: low latency, duplex streaming, and no network configuration.
 
             ## Why StreamJsonRpc with Named Pipes?
 
@@ -199,7 +185,7 @@ public static class DefaultArticles
                             PipeDirection.InOut,
                             NamedPipeServerStream.MaxAllowedServerInstances,
                             PipeTransmissionMode.Byte,
-                            PipeOptions.Asynchronous);
+                            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
 
                         await pipe.WaitForConnectionAsync(ct);
                         _ = HandleConnectionAsync(pipe, ct);
@@ -214,16 +200,17 @@ public static class DefaultArticles
                     {
                         await rpc.Completion;
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (ex is IOException or ConnectionLostException)
                     {
-                        // Handle client disconnect or pipe break
+                        // The client went away. The listen loop is already waiting for the next one.
                     }
                 }
 
-                public async ValueTask DisposeAsync()
+                public ValueTask DisposeAsync()
                 {
                     _cts.Cancel();
                     _cts.Dispose();
+                    return ValueTask.CompletedTask;
                 }
             }
             ```
@@ -248,11 +235,14 @@ public static class DefaultArticles
 
                 public async Task<IDiagnosticsContract> ConnectAsync(string pipeName, CancellationToken ct)
                 {
-                    _pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+                    _pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut,
+                        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                     await _pipe.ConnectAsync(3000, ct);
 
-                    _rpc = JsonRpc.Attach<IDiagnosticsContract>(_pipe);
-                    return (IDiagnosticsContract)_rpc;
+                    _rpc = new JsonRpc(_pipe);
+                    var contract = _rpc.Attach<IDiagnosticsContract>();
+                    _rpc.StartListening();
+                    return contract;
                 }
 
                 public async ValueTask DisposeAsync()
@@ -265,7 +255,7 @@ public static class DefaultArticles
 
             ## Marshaling to the WinUI 3 UI Thread
 
-            A critical pitfall when handling incoming IPC notifications on WinUI 3 is thread affinity. `StreamJsonRpc` fires callbacks on background thread pool threads. Accessing UI elements directly will trigger an `InvalidCastException` or cross-thread COM violation.
+            A critical pitfall when handling incoming IPC notifications on WinUI 3 is thread affinity. `StreamJsonRpc` fires callbacks on background thread pool threads. Accessing UI elements directly throws a wrong-thread COM exception.
 
             Always marshal back to the WinUI `DispatcherQueue`:
 
@@ -280,180 +270,170 @@ public static class DefaultArticles
             }
             ```
 
-            ## Benchmark Comparison
+            ## Measure It on Your Own Payloads
 
-            In production testing on Windows 11 with 64KB JSON payloads, Named Pipes consistently outshine standard network loopbacks:
+            Latency depends on message size, serializer and machine, so compare transports with the messages your application really sends:
 
-            - **Named Pipes (StreamJsonRpc):** ~0.42 ms roundtrip | 0 open ports
-            - **Local Loopback HTTP (`localhost:PORT`):** ~3.85 ms roundtrip | Port collision risk
-            - **Local gRPC over TCP:** ~2.10 ms roundtrip | TLS/Certificate overhead
+            ```csharp
+            await contract.RunDiagnosticsAsync(pid, ct);   // warm up first
+
+            var clock = Stopwatch.StartNew();
+            for (var i = 0; i < 1_000; i++) await contract.RunDiagnosticsAsync(pid, ct);
+            Console.WriteLine($"{clock.Elapsed.TotalMilliseconds / 1_000:F3} ms per call");
+            ```
+
+            Whatever the numbers say, named pipes keep two practical advantages over loopback HTTP and gRPC over TCP: there is no port to collide with, and no certificate to manage.
 
             For the broader multi-process design pattern this fits into, see our pillar architecture:
             [Enterprise .NET 9 Desktop Architecture & AI Agent Tooling](/article/enterprise-dotnet-9-desktop-architecture-ai-tooling).
             """",
     };
 
-    public static readonly Article ClusterUnity = new()
+    public static Article ClusterUnity => new()
     {
         Slug = "automating-level-design-claude-api-unity",
         Title = "Automating Level Design: Integrating the Claude API for Asset Workflows in Unity",
-        Summary = "How we integrated Anthropic's Claude API into Unity editor pipelines to automate level generation, reducing level production turnaround time from 5–15 days to 1–5 days with strict JSON Schema constraints.",
+        Summary = "How an AI-assisted pipeline built on the Claude API and Unity editor tools cut level production for Fruit Ninja Adventure from 5–15 days to 1–5: structured output, curves in code, and checks before a designer sees it.",
         Category = "Unity & Generative AI",
-        TechStack = "Unity, C#, Anthropic Claude API, EditorUtility",
-        ReadingTime = "10 min read",
+        TechStack = "Unity, C#, Anthropic Claude API, Editor scripting",
         PublishedDate = new DateOnly(2026, 11, 5),
         IsPillar = false,
         PillarSlug = PillarSlug,
         TargetKeyword = "Unity level creation automation Claude API",
-        Highlights =
-        [
-            "Real-world case study: 70–80% reduction in level creation turnaround time",
-            "Constraining LLM creativity with strict JSON Schema tools to guarantee valid graph topology",
-            "Custom Unity EditorWindow integration with Undo/Redo history and ScriptableObject serialization",
-            "Algorithmic solvability validation: verifying jump distances, hazards, and pacing heuristics",
-        ],
+        Highlights = "Level production cut by 70–80%, from 5–15 days to 1–5\nThe model returns data in a fixed schema, never code\nSpawn timing and slice arcs are worked out by C# curves, not by the model\nLevels that can't be played are rejected before a designer opens them",
         Body = """"
-            Creating puzzle, adventure, and platformer levels is traditionally one of game development's most labor-intensive bottlenecks. Level designers manually place hundreds of tiles, configure spawn logic, tune difficulty curves, and balance collectibles—often spending 5 to 15 business days per level.
+            Building a level for *Fruit Ninja Adventure* used to take 5 to 15 days. Someone had to shape how fruit is thrown, how often bombs appear, how fast everything moves and how the difficulty builds, and every change to that meant another round of tuning.
 
-            During development on *Fruit Ninja Adventure*, we built an AI-assisted level creation pipeline powered by Anthropic's Claude API that reduced production time by **70–80%**, bringing turnaround down to **1–5 days** while keeping creative directors in complete control.
+            At UserWise I built an AI-assisted level creation pipeline on Anthropic's Claude API and custom Unity editor tools. It brought production down by **70–80%**, to **1–5 days** a level, and let designers do most of the work without an engineer.
 
-            ## The Problem with Free-Form Generative AI
+            The code below is simplified to show the pattern. It is not the production source.
 
-            Standard LLM text generation is inherently probabilistic. If an AI generates level layout code or raw text descriptions directly, minor syntax errors or structural hallucinations break game engine deserializers immediately.
+            ## Don't Ask the Model for a Level
 
-            Our solution relied on three core engineering rules:
-            - **Never ask the LLM for Unity code:** Ask for structured data graphs adhering to a strict schema.
-            - **Deterministic Object Instantiation:** The Unity editor handles all prefab binding, physics components, and collision layers.
-            - **Automated Solvability Checks:** A deterministic heuristic solver simulates player physics before the designer ever opens the level.
+            Free text is the wrong output for a game engine. One missing field and the level doesn't load. Three rules kept the model useful:
 
-            ## Defining the Level Graph Schema
+            - **Ask for data, not code.** The model fills in a fixed schema.
+            - **Keep the exact numbers in C#.** The model chooses intent, such as "a calm opening, then a burst". Code turns that into timings and arcs.
+            - **Check everything.** Output is a draft until validation passes.
 
-            Using Claude's tool-calling / structured outputs interface, we define the exact grammar of our level layout:
+            ## A Schema for Waves
+
+            With Claude's tool use, the schema is part of the request:
 
             ```json
             {
-              "name": "generate_level_layout",
-              "description": "Generates a balanced platformer level layout",
-              "parameters": {
+              "name": "draft_level",
+              "description": "Drafts the waves of a fruit-slicing level",
+              "input_schema": {
                 "type": "object",
                 "properties": {
                   "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
-                  "pacingProfile": { "type": "string", "enum": ["Steady", "Burst", "Climactic"] },
-                  "segments": {
+                  "waves": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
-                        "segmentId": { "type": "string" },
-                        "theme": { "type": "string", "enum": ["Jungle", "Temple", "Waterfall"] },
-                        "platforms": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "x": { "type": "number" },
-                              "y": { "type": "number" },
-                              "width": { "type": "number" },
-                              "hazardType": { "type": "string", "enum": ["None", "Spikes", "RollingBoulder"] }
-                            },
-                            "required": ["x", "y", "width", "hazardType"]
-                          }
-                        }
+                        "pacing": { "type": "string", "enum": ["Calm", "Steady", "Burst"] },
+                        "fruitCount": { "type": "integer", "minimum": 1 },
+                        "bombCount": { "type": "integer", "minimum": 0 },
+                        "seconds": { "type": "number" }
                       },
-                      "required": ["segmentId", "theme", "platforms"]
+                      "required": ["pacing", "fruitCount", "bombCount", "seconds"]
                     }
                   }
                 },
-                "required": ["difficulty", "pacingProfile", "segments"]
+                "required": ["difficulty", "waves"]
               }
             }
             ```
 
-            ## Building the Unity EditorWindow
+            ## An Editor Window for Designers
 
-            Inside Unity, a custom `EditorWindow` lets designers enter high-level goals (e.g., *"A temple stage with an escalating spike trap sequence and 3 hidden collectibles"*), transmits the payload to Claude, and hydrates the scene:
+            Designers describe what they want inside Unity and get a level asset they can preview and adjust. `OnGUI` runs many times a second and must not wait, so the button starts a separate task:
 
             ```csharp
             #if UNITY_EDITOR
+            using System;
+            using System.Threading.Tasks;
             using UnityEditor;
             using UnityEngine;
 
-            public class LevelGeneratorWindow : EditorWindow
+            public class LevelDraftWindow : EditorWindow
             {
-                private string _prompt = "Create a medium-difficulty temple segment";
+                private string _goal = "A calm opening that builds to one intense burst";
+                private bool _busy;
 
-                [MenuItem("Tools/AI Level Generator")]
-                public static void ShowWindow() => GetWindow<LevelGeneratorWindow>("AI Level Gen");
+                [MenuItem("Tools/Level Draft")]
+                public static void ShowWindow() => GetWindow<LevelDraftWindow>("Level Draft");
 
-                private async void OnGUI()
+                private void OnGUI()
                 {
-                    _prompt = EditorGUILayout.TextField("Designer Prompt", _prompt);
-                    if (GUILayout.Button("Synthesize Level"))
+                    _goal = EditorGUILayout.TextField("Goal", _goal);
+                    using (new EditorGUI.DisabledScope(_busy))
                     {
-                        var layout = await ClaudeLevelClient.GenerateAsync(_prompt);
-                        InstantiateLevelInScene(layout);
+                        if (GUILayout.Button("Draft level")) _ = DraftAsync();
                     }
                 }
 
-                private void InstantiateLevelInScene(LevelLayout layout)
+                private async Task DraftAsync()
                 {
-                    Undo.IncrementCurrentGroup();
-                    var root = new GameObject($"Level_{layout.Difficulty}");
-                    Undo.RegisterCreatedObjectUndo(root, "Generate AI Level");
-
-                    foreach (var seg in layout.Segments)
+                    _busy = true;
+                    try
                     {
-                        foreach (var plat in seg.Platforms)
-                        {
-                            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/{plat.HazardType}.prefab");
-                            var obj = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
-                            obj.transform.position = new Vector3(plat.X, plat.Y, 0);
-                            Undo.RegisterCreatedObjectUndo(obj, "Instantiate Platform");
-                        }
+                        var draft = await LevelDraftClient.RequestAsync(_goal);
+                        var level = LevelBuilder.Build(draft);   // curves turn waves into spawn times and arcs
+                        Undo.RegisterCreatedObjectUndo(level, "Draft level");
+                        Selection.activeObject = level;
                     }
-                    Undo.CollapseUndoOperations(Undo.GetCurrentGroup());
+                    catch (Exception ex)
+                    {
+                        Debug.LogException(ex);
+                    }
+                    finally
+                    {
+                        _busy = false;
+                        Repaint();
+                    }
                 }
             }
             #endif
             ```
 
-            ## Heuristic Solvability Simulation
+            Keep the API key out of the project. The request should go through a small backend, or read the key from the designer's own machine.
 
-            Before saving a generated level as a `ScriptableObject`, our C# validator tests:
-            - **Max Jump Distance:** Can a character with jump velocity `Vy = 12` and horizontal speed `Vx = 8` clear every consecutive gap?
-            - **Pacing Metrics:** Are there at least 3 seconds of low-hazard traversal between intense obstacle clusters?
-            - **Collectible Reachability:** Are all bonus rewards physically accessible without taking mandatory damage?
+            ## Checks Before a Designer Looks
 
-            If the simulation fails, the error is fed back into Claude as a conversational refinement prompt: *"Jump gap between platform 4 and 5 exceeds max clearance by 1.8 units. Shorten gap."*
+            The validator looks for levels that load correctly and still can't be played:
 
-            ## The Business Result
+            - Fruit packed so closely that no slice can reach it all.
+            - Bombs that overlap the only sensible path.
+            - Timing that leaves the player waiting on something that never comes.
 
-            By removing the mechanical friction of manual tile placement, designers focus on playtesting, narrative pacing, and aesthetic polish. Level iterations dropped from weeks to hours, transforming team velocity.
+            A failed check is specific enough to send back as the next message, for example: "Wave 4 has 9 fruit in 1.2 seconds. Spread them out or use fewer."
 
-            Explore the overarching architecture this fits into:
+            ## What Changed
+
+            Designers moved from asking for levels to making them. Engineers stopped being the bottleneck and worked on the tools instead. The project went from design to production in three months.
+
+            The model was the visible part, but the schema, the curves and the validator are what made its output usable.
+
+            See how AI tooling fits into a larger desktop system:
             [Enterprise .NET 9 Desktop Architecture & AI Agent Tooling](/article/enterprise-dotnet-9-desktop-architecture-ai-tooling).
             """",
     };
 
-    public static readonly Article ClusterOffice = new()
+    public static Article ClusterOffice => new()
     {
         Slug = "office-add-ins-dotnet-9-wpf-react-webviews",
         Title = "Building Microsoft Office Add-Ins with .NET 9, WPF, and React WebViews",
         Summary = "Architecting enterprise Microsoft Office add-ins that bypass legacy VSTO constraints by combining an isolated .NET 9 host, WPF presentation, and React/TypeScript web apps embedded via Edge WebView2.",
         Category = "Office Add-Ins & Hybrid Desktop",
         TechStack = "C#, .NET 9, WPF, React, TypeScript, WebView2, PowerPoint COM",
-        ReadingTime = "9 min read",
         PublishedDate = new DateOnly(2026, 11, 7),
         IsPillar = false,
         PillarSlug = PillarSlug,
         TargetKeyword = "Office add-in .NET 9 React WebView2",
-        Highlights =
-        [
-            "Bypassing legacy VSTO limitations while maintaining rich Office COM automation access",
-            "Type-safe bidirectional messaging bridge between React (Zustand) and .NET 9",
-            "COM STA threading protection: keeping PowerPoint and Excel responsive during heavy computation",
-            "Unified design language: sharing web design systems across desktop add-ins and SaaS dashboards",
-        ],
+        Highlights = "Bypassing legacy VSTO limitations while maintaining rich Office COM automation access\nType-safe bidirectional messaging bridge between React (Zustand) and .NET 9\nCOM STA threading protection: keeping PowerPoint and Excel responsive during heavy computation\nUnified design language: sharing web design systems across desktop add-ins and SaaS dashboards",
         Body = """"
             For enterprise teams automating Microsoft PowerPoint and Excel workflows, building add-ins has historically meant choosing between two suboptimal options:
 
@@ -517,7 +497,8 @@ public static class DefaultArticles
                 public AddInBridge(Microsoft.Office.Interop.PowerPoint.Application app)
                 {
                     _powerPoint = app;
-                    _staContext = SynchronizationContext.Current ?? new SynchronizationContext();
+                    _staContext = SynchronizationContext.Current
+                        ?? throw new InvalidOperationException("Create the bridge on the STA UI thread.");
                 }
 
                 public void HandleMessage(string json)
@@ -551,8 +532,16 @@ public static class DefaultArticles
             """",
     };
 
-    public static readonly IReadOnlyList<Article> All = [Pillar, ClusterIpc, ClusterUnity, ClusterOffice];
-
-    public static Article? FindBySlug(string slug)
-        => All.FirstOrDefault(a => a.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Fresh instances in list order: the pillar leads, and the home page shows it with the next three.</summary>
+    public static List<Article> All()
+    {
+        List<Article> all =
+        [
+            Pillar, Island, CookieFreeStats, ObservableProperties,
+            ClusterIpc, ClusterUnity, ClusterOffice,
+            SubclassDropdown, FreeHosting, AgentWorkflow,
+        ];
+        for (var i = 0; i < all.Count; i++) all[i].SortOrder = i + 1;
+        return all;
+    }
 }

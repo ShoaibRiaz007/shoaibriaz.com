@@ -74,7 +74,7 @@ public sealed class EfRepositoryTests : IDisposable
         new EfRepository<Bio>(db), new EfRepository<Service>(db), new EfRepository<Experience>(db),
         new EfRepository<Project>(db), new EfRepository<Skill>(db), new EfRepository<Testimonial>(db),
         new EfRepository<Education>(db), new EfRepository<Certification>(db), new EfRepository<ProjectMedia>(db),
-        new EfRepository<AdminUser>(db), new Portfolio.Infrastructure.Security.PasswordHasher(),
+        new EfRepository<Article>(db), new EfRepository<AdminUser>(db), new Portfolio.Infrastructure.Security.PasswordHasher(),
         files ?? new Fakes.FakeFileStorage(), new EfUnitOfWork(db));
 
     [Fact]

@@ -1,137 +1,243 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Configuration;
+using Portfolio.Application.Abstractions;
 using Portfolio.Application.Facades;
+using Portfolio.Application.Models;
 using Portfolio.Caching;
 using Portfolio.Controllers;
 using Portfolio.Domain.Entities;
+using Portfolio.Infrastructure.Persistence;
+using Portfolio.Infrastructure.Security;
 using Portfolio.Models;
 using Portfolio.Tests.Fakes;
 using Xunit;
 
 namespace Portfolio.Tests;
 
+/// <summary>Articles: the seeded set, the public pages, and writing them in the admin.</summary>
 public class ArticlesTests
 {
-    [Fact]
-    public void DefaultArticles_HasPillarAndThreeClusters()
+    private readonly FakeRepository<Article> _articles = new();
+
+    private void Seed()
     {
-        var all = DefaultArticles.All;
-        Assert.Equal(4, all.Count);
+        var id = 1;
+        foreach (var a in ArticleSeedData.All()) { a.Id = id++; _articles.Items.Add(a); }
+    }
 
-        var pillar = Assert.Single(all, a => a.IsPillar);
-        Assert.Equal(DefaultArticles.PillarSlug, pillar.Slug);
-        Assert.Equal("Enterprise .NET 9 Desktop Architecture & AI Agent Tooling", pillar.Title);
-        Assert.NotEmpty(pillar.Highlights);
-        Assert.NotEmpty(pillar.TargetKeyword);
-
-        var clusters = all.Where(a => !a.IsPillar).ToList();
-        Assert.Equal(3, clusters.Count);
-        Assert.All(clusters, c =>
+    private HomeController Public()
+    {
+        var bios = new FakeRepository<Bio>();
+        bios.Items.Add(new Bio { FullName = "Shoaib Riaz", Website = "https://www.shoaibriaz.com" });
+        var content = new PublicContentFacade(
+            bios, new FakeRepository<Service>(), new FakeRepository<Experience>(), new FakeRepository<Project>(),
+            new FakeRepository<Skill>(), new FakeRepository<Testimonial>(), new FakeRepository<Education>(),
+            new FakeRepository<Certification>(), new FakeRepository<ProjectMedia>(), _articles);
+        var pages = new SitePageFacade(new FakeRepository<SitePage>(), new FakeClock(DateTimeOffset.UtcNow));
+        return new HomeController(content, new NotFoundCache(), new ConfigurationBuilder().Build(), pages)
         {
-            Assert.Equal(DefaultArticles.PillarSlug, c.PillarSlug);
-            Assert.NotEmpty(c.Highlights);
-            Assert.NotEmpty(c.Summary);
-            Assert.NotEmpty(c.Body);
-            Assert.NotEmpty(c.TargetKeyword);
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+    }
+
+    private AdminContentFacade Facade() => new(
+        new FakeRepository<Bio>(), new FakeRepository<Service>(), new FakeRepository<Experience>(), new FakeRepository<Project>(),
+        new FakeRepository<Skill>(), new FakeRepository<Testimonial>(), new FakeRepository<Education>(),
+        new FakeRepository<Certification>(), new FakeRepository<ProjectMedia>(), _articles, new FakeRepository<AdminUser>(),
+        new PasswordHasher(), new FakeFileStorage(), new FakeUnitOfWork());
+
+    private AdminController Admin()
+    {
+        var http = new DefaultHttpContext();
+        return new AdminController(Facade(), new NullOutputCacheStore(), new NotFoundCache())
+        {
+            ControllerContext = new ControllerContext { HttpContext = http },
+            TempData = new TempDataDictionary(http, new NullTempDataProvider()),
+        };
+    }
+
+    private static T Model<T>(IActionResult result) => Assert.IsType<T>(Assert.IsType<ViewResult>(result).Model);
+
+    // ---- Seeded set ----
+
+    [Fact]
+    public void Seed_IsCompleteAndUnambiguous()
+    {
+        var all = ArticleSeedData.All();
+        var pillar = Assert.Single(all, a => a.IsPillar);
+        Assert.Equal(ArticleSeedData.PillarSlug, pillar.Slug);
+        Assert.Equal(3, all.Count(a => a.PillarSlug == pillar.Slug));
+        Assert.Equal(all.Count, all.Select(a => a.Slug).Distinct().Count());
+        Assert.Equal(all.Count, all.Select(a => a.TargetKeyword).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(Enumerable.Range(1, all.Count), all.Select(a => a.SortOrder));
+        Assert.All(all, a =>
+        {
+            Assert.Equal(Portfolio.Domain.Services.SlugGenerator.Generate(a.Slug), a.Slug);
+            Assert.All(new[] { a.Title, a.Summary, a.Category, a.Highlights, a.Body, a.TargetKeyword }, t => Assert.NotEmpty(t));
+            Assert.InRange(a.Body.Length, 1, AdminContentFacade.MaxArticleBodyLength);
+            Assert.InRange(a.Summary.Length, 1, 500);
         });
     }
 
+    [Fact]
+    public void Seed_LinksBetweenArticlesResolve()
+    {
+        var all = ArticleSeedData.All();
+        var linked = all.SelectMany(a => System.Text.RegularExpressions.Regex.Matches(a.Body, @"\(/article/([^)]+)\)").Select(m => m.Groups[1].Value));
+        Assert.All(linked, slug => Assert.Contains(all, a => a.Slug == slug && a.IsPublished));
+    }
+
+    [Fact]
+    public void Seed_CodeBlocks_HaveNoStrayIndentation()
+    {
+        foreach (var block in ArticleSeedData.All().SelectMany(a => RichText.Parse(a.Body)).OfType<RichText.CodeBlock>())
+            Assert.Contains(block.Code.Split('\n'), l => l.Length > 0 && !char.IsWhiteSpace(l[0]));
+    }
+
     [Theory]
-    [InlineData("enterprise-dotnet-9-desktop-architecture-ai-tooling", true)]
-    [InlineData("low-latency-json-rpc-named-pipe-ipc-winui-3", true)]
-    [InlineData("automating-level-design-claude-api-unity", true)]
-    [InlineData("office-add-ins-dotnet-9-wpf-react-webviews", true)]
-    [InlineData("LOW-LATENCY-JSON-RPC-NAMED-PIPE-IPC-WINUI-3", true)]
-    [InlineData("non-existent-slug", false)]
-    public void DefaultArticles_FindBySlug_FindsCaseInsensitively(string slug, bool expectedFound)
+    [InlineData("", "1 min read")]
+    [InlineData("one two three", "1 min read")]
+    public void ReadingTime_IsAtLeastAMinute(string body, string expected)
+        => Assert.Equal(expected, new Article { Body = body }.ReadingTime);
+
+    [Fact]
+    public void ReadingTime_FollowsTheText()
+        => Assert.Equal("5 min read", new Article { Body = string.Join('\n', Enumerable.Repeat("word", 1000)) }.ReadingTime);
+
+    // ---- Public pages ----
+
+    [Fact]
+    public async Task Home_ShowsThePillarAndTheFirstThree_AndCountsAllLiveOnes()
     {
-        var article = DefaultArticles.FindBySlug(slug);
-        Assert.Equal(expectedFound, article is not null);
-        if (expectedFound)
-        {
-            Assert.Equal(slug.ToLowerInvariant(), article!.Slug.ToLowerInvariant());
-        }
+        Seed();
+        var model = Model<HomeViewModel>(await Public().Index(default));
+        Assert.Equal(_articles.Items.Take(4).Select(a => a.Slug), model.Articles.Select(a => a.Slug));
+        Assert.Equal(_articles.Items.Count(a => a.IsPublished), model.TotalArticles);
     }
 
     [Fact]
-    public void TopicCluster_ArticlesHaveUniqueSlugsAndTargetKeywords()
+    public async Task Hub_ListsEveryLiveArticleOnce()
     {
-        var slugs = DefaultArticles.All.Select(a => a.Slug).ToList();
-        Assert.Equal(slugs.Distinct(StringComparer.OrdinalIgnoreCase).Count(), slugs.Count);
-
-        var keywords = DefaultArticles.All.Select(a => a.TargetKeyword).ToList();
-        Assert.Equal(keywords.Distinct(StringComparer.OrdinalIgnoreCase).Count(), keywords.Count);
+        Seed();
+        var model = Model<ArticlesViewModel>(await Public().Articles(default));
+        var shown = model.ClusterArticles.Concat(model.OtherArticles).Append(model.PillarArticle!).Select(a => a.Slug).Order();
+        Assert.Equal(_articles.Items.Where(a => a.IsPublished).Select(a => a.Slug).Order(), shown);
+        Assert.All(model.ClusterArticles, a => Assert.Equal(model.PillarArticle!.Slug, a.PillarSlug));
     }
 
     [Fact]
-    public async Task HomeController_Index_PopulatesFeaturedArticles()
+    public async Task Hub_WorksWithoutAPillar_AndWithoutArticles()
     {
-        var bios = new FakeRepository<Bio>();
-        bios.Items.Add(new Bio { FullName = "Shoaib Riaz", Website = "https://www.shoaibriaz.com" });
-        var content = new PublicContentFacade(
-            bios,
-            new FakeRepository<Service>(),
-            new FakeRepository<Experience>(),
-            new FakeRepository<Project>(),
-            new FakeRepository<Skill>(),
-            new FakeRepository<Testimonial>(),
-            new FakeRepository<Education>(),
-            new FakeRepository<Certification>(),
-            new FakeRepository<ProjectMedia>());
-        var pages = new SitePageFacade(new FakeRepository<SitePage>(), new FakeClock(DateTimeOffset.UtcNow));
-        var controller = new HomeController(content, new NotFoundCache(), new ConfigurationBuilder().Build(), pages);
-
-        var result = await controller.Index(CancellationToken.None);
-
-        var view = Assert.IsType<ViewResult>(result);
-        var model = Assert.IsType<HomeViewModel>(view.Model);
-        Assert.Equal(4, model.Articles.Count);
-        Assert.Single(model.Articles, a => a.IsPillar);
-        Assert.Equal(3, model.Articles.Count(a => !a.IsPillar));
+        Assert.Null(Model<ArticlesViewModel>(await Public().Articles(default)).PillarArticle);
+        _articles.Items.Add(new Article { Id = 1, Slug = "a", Title = "A", PillarSlug = "gone" });
+        var model = Model<ArticlesViewModel>(await Public().Articles(default));
+        Assert.Null(model.PillarArticle);
+        Assert.Single(model.OtherArticles);
     }
 
     [Fact]
-    public async Task HomeController_Article_ExcludesPillarFromRelated_AndTruncatesMetaDescription()
+    public async Task Article_PrefersItsTopic_AndTruncatesTheDescription()
     {
-        var bios = new FakeRepository<Bio>();
-        bios.Items.Add(new Bio { FullName = "Shoaib Riaz", Website = "https://www.shoaibriaz.com" });
-        var content = new PublicContentFacade(
-            bios,
-            new FakeRepository<Service>(),
-            new FakeRepository<Experience>(),
-            new FakeRepository<Project>(),
-            new FakeRepository<Skill>(),
-            new FakeRepository<Testimonial>(),
-            new FakeRepository<Education>(),
-            new FakeRepository<Certification>(),
-            new FakeRepository<ProjectMedia>());
-        var pages = new SitePageFacade(new FakeRepository<SitePage>(), new FakeClock(DateTimeOffset.UtcNow));
-        var controller = new HomeController(content, new NotFoundCache(), new ConfigurationBuilder().Build(), pages);
-
-        var result = await controller.Article(DefaultArticles.ClusterIpc.Slug, CancellationToken.None);
-
-        var view = Assert.IsType<ViewResult>(result);
-        var model = Assert.IsType<ArticleDetailViewModel>(view.Model);
-        Assert.NotNull(model.PillarArticle);
-        Assert.Equal(DefaultArticles.PillarSlug, model.PillarArticle!.Slug);
-        Assert.DoesNotContain(model.RelatedArticles, a => a.IsPillar || a.Slug == DefaultArticles.PillarSlug);
-        Assert.Equal(2, model.RelatedArticles.Count);
+        Seed();
+        var model = Model<ArticleDetailViewModel>(await Public().Article(ArticleSeedData.ClusterIpc.Slug.ToUpperInvariant(), default));
+        Assert.Equal(ArticleSeedData.PillarSlug, model.PillarArticle!.Slug);
+        Assert.Equal(new[] { ArticleSeedData.ClusterUnity.Slug, ArticleSeedData.ClusterOffice.Slug },
+            model.RelatedArticles.Take(2).Select(a => a.Slug));
+        Assert.DoesNotContain(model.RelatedArticles, a => a.IsPillar || a.Slug == model.Article.Slug);
         Assert.InRange(model.Meta.Description.Length, 1, PublicSite.DescriptionMax);
     }
 
     [Fact]
-    public void DefaultArticles_CodeBlocksAndBody_HaveStrippedRawIndentation()
+    public async Task StandaloneArticle_HasNoPillar()
     {
-        foreach (var article in DefaultArticles.All)
-        {
-            var codeBlocks = RichText.Parse(article.Body).OfType<RichText.CodeBlock>().ToList();
-            Assert.NotEmpty(codeBlocks);
-            Assert.All(codeBlocks, cb =>
-            {
-                var nonEmpty = cb.Code.Split('\n').Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
-                Assert.Contains(nonEmpty, l => !char.IsWhiteSpace(l[0]));
-            });
-            Assert.DoesNotContain("$V_y", article.Body);
-        }
+        Seed();
+        Assert.Null(Model<ArticleDetailViewModel>(await Public().Article(ArticleSeedData.Island.Slug, default)).PillarArticle);
+    }
+
+    [Fact]
+    public async Task HiddenArticle_IsNotFound_AndNotInTheSitemap()
+    {
+        Seed();
+        var hidden = _articles.Items.First(a => !a.IsPublished).Slug;
+        var c = Public();
+        Assert.Equal("NotFound", Assert.IsType<ViewResult>(await c.Article(hidden, default)).ViewName);
+        Assert.Equal(404, c.Response.StatusCode);
+        var sitemap = Assert.IsType<ContentResult>(await Public().Sitemap(default)).Content!;
+        Assert.DoesNotContain(hidden, sitemap);
+        Assert.Contains($"/article/{ArticleSeedData.Island.Slug}<", sitemap);
+    }
+
+    // ---- Admin ----
+
+    [Fact]
+    public async Task Save_New_MakesTheSlug_AppendsIt_AndStoresOneKindOfLineBreak()
+    {
+        Seed();
+        var result = await Admin().EditArticle(new Article { Title = "Hello, World!", Summary = "One.\r\nTwo.", Body = "a\r\nb\r\n" }, default);
+        Assert.Equal("List", Assert.IsType<RedirectToActionResult>(result).ActionName);
+        var saved = _articles.Items.Last();
+        Assert.Equal(("hello-world", "One.\nTwo.", "a\nb", _articles.Items.Count), (saved.Slug, saved.Summary, saved.Body, saved.SortOrder));
+    }
+
+    [Fact]
+    public async Task Save_CleansATypedSlug_AndKeepsItUnique()
+    {
+        _articles.Items.Add(new Article { Id = 1, Slug = "my-post" });
+        await Facade().SaveArticleAsync(new Article { Title = "T", Slug = " My Post/ ", Body = "x" });
+        Assert.Equal("my-post-2", _articles.Items.Last().Slug);
+    }
+
+    [Fact]
+    public async Task Save_Existing_KeepsPositionAndVisibility()
+    {
+        _articles.Items.Add(new Article { Id = 1, Slug = "a", Title = "Old", Body = "x", SortOrder = 7, IsPublished = false });
+        await Facade().SaveArticleAsync(new Article { Id = 1, Slug = "a", Title = "New", Body = "y" });
+        var a = _articles.Items.Single();
+        Assert.Equal(("New", "y", 7, false), (a.Title, a.Body, a.SortOrder, a.IsPublished));
+    }
+
+    [Fact]
+    public async Task RenamingAPillar_CarriesItsArticlesAlong()
+    {
+        _articles.Items.Add(new Article { Id = 1, Slug = "guide", Title = "G", Body = "x", IsPillar = true });
+        _articles.Items.Add(new Article { Id = 2, Slug = "part", PillarSlug = "guide" });
+        _articles.Items.Add(new Article { Id = 3, Slug = "alone" });
+        await Facade().SaveArticleAsync(new Article { Id = 1, Slug = "handbook", Title = "G", Body = "x", IsPillar = true, PillarSlug = "guide" });
+        Assert.Equal(new[] { "", "handbook", "" }, _articles.Items.Select(a => a.PillarSlug));
+    }
+
+    [Theory]
+    [InlineData("", "Short.", "text", nameof(Article.Title))]
+    [InlineData("Title", " ", "text", nameof(Article.Summary))]
+    [InlineData("Title", "Short.", " ", nameof(Article.Body))]
+    public async Task Save_WithoutARequiredField_ShowsTheFormAgain(string title, string summary, string body, string field)
+    {
+        var c = Admin();
+        Assert.IsType<ViewResult>(await c.EditArticle(new Article { Title = title, Summary = summary, Body = body }, default));
+        Assert.True(c.ModelState.ContainsKey(field));
+        Assert.Empty(_articles.Items);
+    }
+
+    [Fact]
+    public async Task Save_TooLong_ShowsTheFormAgain_CountingLineBreaksOnce()
+    {
+        var c = Admin();
+        Assert.IsType<ViewResult>(await c.EditArticle(new Article { Title = "T", Summary = "S", Body = new string('x', AdminContentFacade.MaxArticleBodyLength + 1) }, default));
+        var fits = "x" + string.Concat(Enumerable.Repeat("\r\n", AdminContentFacade.MaxArticleBodyLength - 2)) + "x";
+        Assert.IsType<RedirectToActionResult>(await Admin().EditArticle(new Article { Title = "T", Summary = "S", Body = fits }, default));
+    }
+
+    [Fact]
+    public async Task HideReorderAndDelete_WorkLikeOtherLists()
+    {
+        _articles.Items.Add(new Article { Id = 1, Slug = "a", SortOrder = 1 });
+        _articles.Items.Add(new Article { Id = 2, Slug = "b", SortOrder = 2 });
+        await Admin().Reorder(ContentKind.Articles, [2, 1], default);
+        await Admin().SetPublished(ContentKind.Articles, 1, false, default);
+        Assert.Equal((2, false), (_articles.Items[0].SortOrder, _articles.Items[0].IsPublished));
+        await Admin().DeleteArticle(1, default);
+        Assert.Equal(2, Assert.Single(_articles.Items).Id);
     }
 }

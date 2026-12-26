@@ -12,6 +12,38 @@ namespace Portfolio.Tests;
 public class RichTextTests
 {
     [Fact]
+    public void Parse_NumberedListsAndImages()
+    {
+        var blocks = RichText.Parse("Steps:\n1. One\n2. **Two**\n- dot\n\n![A boat](https://x.dev/a.png)\n![No](javascript:alert)\n![Http](http://x.dev/a.png)");
+        Assert.Collection(blocks,
+            b => Assert.IsType<RichText.Paragraph>(b),
+            b => Assert.Equal(2, Assert.IsType<RichText.NumberedList>(b).Items.Count),
+            b => Assert.Single(Assert.IsType<RichText.BulletList>(b).Items),
+            b => Assert.Equal(new RichText.Image("A boat", "https://x.dev/a.png"), b),
+            b => Assert.IsType<RichText.Paragraph>(b));   // unsafe or insecure addresses never become an <img>
+    }
+
+    [Fact]
+    public void NumberedSteps_KeepCounting_AcrossABreak()
+    {
+        var lists = RichText.Parse("1. One\n\n2. Two\n```\ncode\n```\n3. Three\n4. Four").OfType<RichText.NumberedList>();
+        Assert.Equal([1, 2, 3], lists.Select(l => l.Start));
+    }
+
+    [Theory]
+    [InlineData("on *Fruit Ninja*, we", "Fruit Ninja")]
+    [InlineData("2 * 3 * 4", null)]
+    [InlineData("a*b*c", null)]
+    [InlineData("**bold**", null)]
+    [InlineData("Delete *.cs,*.js files.", null)]
+    [InlineData("bin/*, obj/*.", null)]
+    [InlineData("so (*really*) yes", "really")]
+    [InlineData("on *.NET 9* now", ".NET 9")]
+    [InlineData("type \"*\" or \"*\" here", null)]
+    public void Inlines_Italic(string text, string? expected)
+        => Assert.Equal(expected, RichText.Inlines(text).OfType<RichText.Italic>().SingleOrDefault()?.Value);
+
+    [Fact]
     public void Parses_HeadingsParagraphsAndBullets()
     {
         var blocks = RichText.Parse("Intro line one\nline two\n\n## Section\n- first\n- second\n\nAfter.");

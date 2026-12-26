@@ -33,7 +33,7 @@ public class AdminWritePathTests
     private AdminContentFacade Sut() => new(
         _bios, _services, new FakeRepository<Experience>(), _projects, _skills,
         new FakeRepository<Testimonial>(), new FakeRepository<Education>(), _certifications,
-        _media, new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
+        _media, new FakeRepository<Article>(), new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
 
     private AdminController Controller()
     {

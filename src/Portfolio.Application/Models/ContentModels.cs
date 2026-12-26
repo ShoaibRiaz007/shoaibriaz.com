@@ -12,7 +12,11 @@ public record HomeData(
     IReadOnlyList<Skill> Skills,
     IReadOnlyList<Testimonial> Testimonials,
     IReadOnlyList<Education> Educations,
-    IReadOnlyList<Certification> Certifications);
+    IReadOnlyList<Certification> Certifications,
+    IReadOnlyList<Article> Articles);
+
+/// <summary>Published articles in admin order.</summary>
+public record ArticlesData(IReadOnlyList<Article> Articles, Bio Bio);
 
 /// <summary>Every published content collection in one aggregate: feeds the CV page, the JSON API and the 3D world.</summary>
 public record SiteData(
@@ -52,7 +56,8 @@ public record AdminDashboard(
     IReadOnlyList<Skill> Skills,
     IReadOnlyList<Testimonial> Testimonials,
     IReadOnlyList<Education> Educations,
-    IReadOnlyList<Certification> Certifications);
+    IReadOnlyList<Certification> Certifications,
+    IReadOnlyList<Article> Articles);
 
 /// <summary>Live and hidden row counts for one admin list (sidebar badges).</summary>
 public record ContentCount(ContentKind Kind, int Live, int Hidden);

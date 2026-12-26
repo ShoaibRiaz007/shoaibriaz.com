@@ -90,6 +90,7 @@ public class DataSeeder : IDataSeeder
         if (!await _db.Educations.AnyAsync(ct)) _db.Educations.AddRange(SeedContent.Educations());
         if (!await _db.Certifications.AnyAsync(ct)) _db.Certifications.AddRange(SeedContent.Certifications());
         if (!await _db.Skills.AnyAsync(ct)) _db.Skills.AddRange(SeedContent.Skills());
+        if (!await _db.Articles.AnyAsync(ct)) _db.Articles.AddRange(ArticleSeedData.All());
 
         if (!await _db.Projects.AnyAsync(ct))
         {
@@ -132,28 +133,6 @@ public class DataSeeder : IDataSeeder
         // (above), so a project the admin deletes stays deleted.
         foreach (var p in await _db.Projects.Where(p => p.Slug.Trim() == "").ToListAsync(ct))
             p.Slug = SlugGenerator.Generate(p.Title);
-
-        // Keep core project descriptions and case studies synchronized with the latest SEO/AI/human copy
-        // when existing database rows still have empty Challenge or outdated summaries.
-        var coreProjects = SeedContent.Projects().ToDictionary(p => p.Slug, StringComparer.OrdinalIgnoreCase);
-        foreach (var existing in await _db.Projects.ToListAsync(ct))
-        {
-            if (coreProjects.TryGetValue(existing.Slug, out var updated))
-            {
-                if (string.IsNullOrWhiteSpace(existing.Challenge))
-                {
-                    existing.Challenge = updated.Challenge;
-                    existing.Solution = updated.Solution;
-                    existing.Outcome = updated.Outcome;
-                }
-                existing.Title = updated.Title;
-                existing.Summary = updated.Summary;
-                existing.Description = updated.Description;
-                existing.Highlights = updated.Highlights;
-                existing.TechStack = updated.TechStack;
-                if (!string.IsNullOrWhiteSpace(updated.Metric)) existing.Metric = updated.Metric;
-            }
-        }
 
         await _db.SaveChangesAsync(ct);
     }

@@ -19,6 +19,7 @@ public class AdminContentFacade : IAdminContentFacade
     private readonly IRepository<Education> _educations;
     private readonly IRepository<Certification> _certifications;
     private readonly IRepository<ProjectMedia> _media;
+    private readonly IRepository<Article> _articles;
     private readonly IRepository<AdminUser> _admins;
     private readonly IPasswordHasher _hasher;
     private readonly IFileStorage _files;
@@ -28,12 +29,12 @@ public class AdminContentFacade : IAdminContentFacade
         IRepository<Bio> bios, IRepository<Service> services, IRepository<Experience> experiences,
         IRepository<Project> projects, IRepository<Skill> skills, IRepository<Testimonial> testimonials,
         IRepository<Education> educations, IRepository<Certification> certifications,
-        IRepository<ProjectMedia> media, IRepository<AdminUser> admins,
+        IRepository<ProjectMedia> media, IRepository<Article> articles, IRepository<AdminUser> admins,
         IPasswordHasher hasher, IFileStorage files, IUnitOfWork uow)
     {
         _bios = bios; _services = services; _experiences = experiences; _projects = projects;
         _skills = skills; _testimonials = testimonials; _educations = educations; _certifications = certifications;
-        _media = media; _admins = admins;
+        _media = media; _articles = articles; _admins = admins;
         _hasher = hasher; _files = files; _uow = uow;
     }
 
@@ -45,7 +46,8 @@ public class AdminContentFacade : IAdminContentFacade
         InListOrder(await _skills.ListAsync(ct)),
         InListOrder(await _testimonials.ListAsync(ct)),
         InListOrder(await _educations.ListAsync(ct)),
-        InListOrder(await _certifications.ListAsync(ct)));
+        InListOrder(await _certifications.ListAsync(ct)),
+        InListOrder(await _articles.ListAsync(ct)));
 
     /// <summary>Admin order; Id breaks SortOrder ties (two rows appended at once can share a position), so the
     /// list and the public site agree and the order doesn't change between requests.</summary>
@@ -61,6 +63,7 @@ public class AdminContentFacade : IAdminContentFacade
         await CountAsync(ContentKind.Skills, _skills, ct),
         await CountAsync(ContentKind.Services, _services, ct),
         await CountAsync(ContentKind.Testimonials, _testimonials, ct),
+        await CountAsync(ContentKind.Articles, _articles, ct),
     };
 
     private static async Task<ContentCount> CountAsync<T>(ContentKind kind, IRepository<T> repo, CancellationToken ct)
@@ -218,7 +221,7 @@ public class AdminContentFacade : IAdminContentFacade
     public async Task SaveProjectAsync(Project p, CancellationToken ct = default, bool keepStoredCover = false)
     {
         p.Slug = string.IsNullOrWhiteSpace(p.Slug) ? SlugGenerator.Generate(p.Title) : p.Slug.ToLowerInvariant();
-        p.Slug = await EnsureUniqueSlugAsync(p.Slug, p.Id, ct);
+        p.Slug = await UniqueSlugAsync(p.Slug, "project", s => _projects.AnyAsync(x => x.Slug == s && x.Id != p.Id, ct));
         p.ProjectUrl = UrlValidator.SanitizeOrEmpty(p.ProjectUrl);
         p.GitHubUrl = UrlValidator.SanitizeOrEmpty(p.GitHubUrl);
         p.ImageUrl = UrlValidator.SanitizeOrEmpty(p.ImageUrl);
@@ -229,15 +232,17 @@ public class AdminContentFacade : IAdminContentFacade
     public async Task DeleteProjectAsync(int id, CancellationToken ct = default)
     { var p = await _projects.GetByIdAsync(id, ct); if (p is not null) await _projects.RemoveAsync(p, ct); }
 
+    public const int MaxArticleBodyLength = 60_000;
+
     private const int MaxSlugSuffixAttempts = 1000;
 
     /// <summary>Slugs carry a unique index; suffix duplicates ("foo-2") rather than failing the save.</summary>
-    private async Task<string> EnsureUniqueSlugAsync(string slug, int ownId, CancellationToken ct)
+    private static async Task<string> UniqueSlugAsync(string slug, string fallback, Func<string, Task<bool>> isTaken)
     {
-        if (string.IsNullOrWhiteSpace(slug)) slug = "project";
+        if (string.IsNullOrWhiteSpace(slug)) slug = fallback;
         var candidate = slug;
         var i = 2;
-        while (await _projects.AnyAsync(x => x.Slug == candidate && x.Id != ownId, ct))
+        while (await isTaken(candidate))
         {
             if (i > MaxSlugSuffixAttempts)
                 candidate = $"{slug}-{Guid.NewGuid():N}";
@@ -292,6 +297,37 @@ public class AdminContentFacade : IAdminContentFacade
     public async Task DeleteCertificationAsync(int id, CancellationToken ct = default)
     { var c = await _certifications.GetByIdAsync(id, ct); if (c is not null) await _certifications.RemoveAsync(c, ct); }
 
+    // ---- Articles ----
+    public Task<Article?> GetArticleAsync(int id, CancellationToken ct = default) => _articles.GetByIdAsync(id, ct);
+
+    public Task<IReadOnlyList<Article>> GetPillarArticlesAsync(CancellationToken ct = default)
+        => _articles.ListAsync(a => a.IsPillar, q => q.OrderBy(a => a.SortOrder).ThenBy(a => a.Id), ct);
+
+    public async Task SaveArticleAsync(Article a, CancellationToken ct = default)
+    {
+        a.Slug = SlugGenerator.Generate(string.IsNullOrWhiteSpace(a.Slug) ? a.Title : a.Slug);
+        a.Slug = await UniqueSlugAsync(a.Slug, "article", s => _articles.AnyAsync(x => x.Slug == s && x.Id != a.Id, ct));
+        // Browsers post CRLF line breaks; one form is stored so lengths and comparisons are stable.
+        a.Body = a.Body.Replace("\r\n", "\n").Trim();
+        a.Highlights = a.Highlights.Replace("\r\n", "\n").Trim();
+        a.Summary = a.Summary.Replace("\r\n", "\n").Trim();
+        if (a.IsPillar) a.PillarSlug = "";
+        if (a.Id == 0) { await AppendAsync(_articles, a, ct); return; }
+
+        // Read without tracking: the update below attaches the posted instance.
+        var oldSlug = (await _articles.FirstOrDefaultAsync(x => x.Id == a.Id, ct))?.Slug;
+        // A renamed guide and its articles' links to it change together.
+        await _uow.ExecuteAsync(async token =>
+        {
+            await UpdateKeepingListStateAsync(_articles, a, token);
+            if (!string.IsNullOrEmpty(oldSlug) && oldSlug != a.Slug)
+                await _articles.UpdateFieldWhereAsync(x => x.PillarSlug == oldSlug, nameof(Article.PillarSlug), a.Slug, token);
+        }, ct);
+    }
+
+    public async Task DeleteArticleAsync(int id, CancellationToken ct = default)
+    { var a = await _articles.GetByIdAsync(id, ct); if (a is not null) await _articles.RemoveAsync(a, ct); }
+
     // ---- Ordering & visibility ----
     public Task ReorderAsync(ContentKind kind, IReadOnlyList<int> orderedIds, CancellationToken ct = default) => kind switch
     {
@@ -302,6 +338,7 @@ public class AdminContentFacade : IAdminContentFacade
         ContentKind.Testimonials => ReorderAsync(_testimonials, orderedIds, ct),
         ContentKind.Education => ReorderAsync(_educations, orderedIds, ct),
         ContentKind.Certifications => ReorderAsync(_certifications, orderedIds, ct),
+        ContentKind.Articles => ReorderAsync(_articles, orderedIds, ct),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -314,6 +351,7 @@ public class AdminContentFacade : IAdminContentFacade
         ContentKind.Testimonials => SetPublishedAsync(_testimonials, id, isPublished, ct),
         ContentKind.Education => SetPublishedAsync(_educations, id, isPublished, ct),
         ContentKind.Certifications => SetPublishedAsync(_certifications, id, isPublished, ct),
+        ContentKind.Articles => SetPublishedAsync(_articles, id, isPublished, ct),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 

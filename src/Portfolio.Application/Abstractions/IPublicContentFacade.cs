@@ -12,6 +12,7 @@ public interface IPublicContentFacade
     Task<HomeData> GetHomeAsync(int prominentCount = Facades.PublicContentFacade.HomeFeaturedProjects, CancellationToken ct = default);
     Task<ProjectsData> GetProjectsAsync(CancellationToken ct = default);
     Task<ProjectDetail?> GetProjectDetailAsync(string slug, CancellationToken ct = default);
+    Task<ArticlesData> GetArticlesAsync(CancellationToken ct = default);
     Task<SiteData> GetSiteAsync(CancellationToken ct = default);
 
     /// <summary>Just the profile, for pages that show nothing else from the content.</summary>

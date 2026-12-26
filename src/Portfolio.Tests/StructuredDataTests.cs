@@ -225,7 +225,7 @@ public class StructuredDataTests
     [Fact]
     public void Article_EmitsTechArticle_WithExpertProficiency()
     {
-        var article = DefaultArticles.ClusterIpc;
+        var article = Portfolio.Infrastructure.Persistence.ArticleSeedData.ClusterIpc;
         var json = PublicSite.StructuredData(Bio(), Origin, Origin + "/article/" + article.Slug, null, null, false, article: article);
 
         var techArticle = Node(json, "TechArticle");

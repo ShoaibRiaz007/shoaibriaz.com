@@ -13,7 +13,7 @@
     <div class="project-media" style="view-transition-name: cover-@Model.Slug">
         @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
         {
-            <img src="@Model.ImageUrl" alt="" loading="lazy" decoding="async" />
+            <img src="@PublicSite.SizedImage(Model.ImageUrl, 800)" alt="" loading="lazy" decoding="async" />
         }
         else
         {

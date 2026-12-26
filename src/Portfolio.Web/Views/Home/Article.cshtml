@@ -6,6 +6,7 @@
     var pillar = Model.PillarArticle;
     var related = Model.RelatedArticles;
     var tech = PublicSite.Csv(article.TechStack);
+    var highlights = PublicSite.Lines(article.Highlights);
     var headings = Model.Blocks.OfType<RichText.Heading>().Select(h => (Id: RichText.HeadingId(h.Text), Text: h.Text)).ToList();
 }
 
@@ -18,14 +19,14 @@
                     <li><a href="/articles">Articles</a></li>
                     @if (pillar is not null)
                     {
-                        <li><a href="/article/@pillar.Slug">@pillar.Category</a></li>
+                        <li><a href="/article/@pillar.Slug">@(string.IsNullOrWhiteSpace(pillar.Category) ? pillar.Title : pillar.Category)</a></li>
                     }
                     <li><span aria-current="page">@article.Title</span></li>
                 </ol>
             </nav>
 
             <div class="article-hero-meta" data-enter="hero" style="--i:1">
-                <span class="chip chip-accent">@article.Category</span>
+                @if (!string.IsNullOrWhiteSpace(article.Category)) { <span class="chip chip-accent">@article.Category</span> }
                 <span class="article-meta-text">@article.ReadingTime · Published @article.PublishedDate.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)</span>
             </div>
 
@@ -36,12 +37,12 @@
 
     <div class="container cs-layout article-page">
         <div class="cs-main article-content">
-            @if (article.Highlights.Count > 0)
+            @if (highlights.Length > 0)
             {
                 <div class="card article-takeaways" data-enter="card">
                     <h2 class="article-takeaways-title">Key Engineering Takeaways</h2>
                     <ul class="chips" aria-label="Key Takeaways">
-                        @foreach (var h in article.Highlights)
+                        @foreach (var h in highlights)
                         {
                             <li class="chip chip-accent">✓ @h</li>
                         }
@@ -53,8 +54,10 @@
                 <partial name="_RichText" model="Model.Blocks" />
             </div>
 
+            @if (pillar is not null || related.Any())
+            {
             <section class="article-cluster-nav" aria-labelledby="topic-cluster-heading">
-                <h2 id="topic-cluster-heading" class="article-section-title">Topic Cluster Navigation</h2>
+                <h2 id="topic-cluster-heading" class="article-section-title">Keep reading</h2>
 
                 @if (pillar is not null)
                 {
@@ -71,6 +74,7 @@
                     </div>
                 }
             </section>
+            }
 
             <div class="card article-author-box">
                 <div>
