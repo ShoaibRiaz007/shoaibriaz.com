@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Portfolio.Application;
+using Portfolio.Application.Abstractions;
 using Portfolio.Hosting;
 using Portfolio.Infrastructure;
+using Portfolio.Infrastructure.Email;
 using Portfolio.Infrastructure.Persistence;
 using Portfolio.Infrastructure.Storage;
 using Portfolio.Telemetry;
@@ -31,6 +33,11 @@ var cloudinary = new CloudinaryOptions(
 
 builder.Services.AddInfrastructure(connectionString, fileStorage, adminSeed, cloudinary);
 builder.Services.AddApplication();
+
+// Contact form (/contact): off until the Cloudflare account, token and sender address are set.
+builder.Services.AddSingleton(new EmailOptions(
+    builder.Configuration["Email:CloudflareAccountId"], builder.Configuration["Email:CloudflareApiToken"], builder.Configuration["Email:From"]));
+builder.Services.AddHttpClient<IEmailSender, CloudflareEmailSender>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<Portfolio.Caching.NotFoundCache>();
 builder.Services.AddControllersWithViews(options =>
 {
@@ -124,6 +131,15 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 30,
                 Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
+    options.AddPolicy(Portfolio.Controllers.ContactController.RateLimitPolicy, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ClientIp(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
                 QueueLimit = 0,
             }));
     options.OnRejected = (context, ct) => LoginRejectionRecorder.OnRejectedAsync(context, ClientIp(context.HttpContext), ct);

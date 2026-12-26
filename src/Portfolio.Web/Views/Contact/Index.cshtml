@@ -1,0 +1,53 @@
+@model ContactViewModel
+@{
+    Layout = "_SiteLayout";
+    string? Error(string field) => ViewData.ModelState.TryGetValue(field, out var s) && s.Errors.Count > 0 ? s.Errors[0].ErrorMessage : null;
+    var (name, email, message) = (Error("Name"), Error("Email"), Error("Message"));
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="kicker">Contact</span>
+        <h1>@(Model.Sent ? "Thanks, your message is on its way." : "Send me a message")</h1>
+        <p class="muted contact-note">@(Model.Sent ? "I'll reply to the address you gave." : "Roles, contracts, or a question about something I built.")</p>
+    </div>
+</section>
+
+<section class="container contact-page">
+    @if (Model.Sent)
+    {
+        <a class="btn btn-ghost" href="/projects">See my work</a>
+    }
+    else
+    {
+        @if (Model.Failed)
+        {
+            <p class="form-status" role="alert">
+                Your message couldn't be sent just now. It's still below, so you can try again@(string.IsNullOrWhiteSpace(Model.Bio.Email) ? "." : ", or write to ")
+                @if (!string.IsNullOrWhiteSpace(Model.Bio.Email)) { <a href="mailto:@Model.Bio.Email">@Model.Bio.Email</a> }
+            </p>
+        }
+        <form class="contact-form" method="post" action="/contact" asp-antiforgery="false" novalidate>
+            <div class="contact-field">
+                <label for="Name">Your name</label>
+                <input id="Name" name="Name" value="@Model.Form.Name" maxlength="100" autocomplete="name" required aria-invalid="@(name is null ? null : "true")" aria-describedby="@(name is null ? null : "Name-error")" />
+                @if (name is not null) { <span class="contact-error" id="Name-error">@name</span> }
+            </div>
+            <div class="contact-field">
+                <label for="Email">Your email</label>
+                <input id="Email" name="Email" type="email" value="@Model.Form.Email" maxlength="254" autocomplete="email" required aria-invalid="@(email is null ? null : "true")" aria-describedby="@(email is null ? null : "Email-error")" />
+                @if (email is not null) { <span class="contact-error" id="Email-error">@email</span> }
+            </div>
+            <div class="contact-field">
+                <label for="Message">Message</label>
+                <textarea id="Message" name="Message" rows="8" maxlength="5000" required aria-invalid="@(message is null ? null : "true")" aria-describedby="@(message is null ? null : "Message-error")">@Model.Form.Message</textarea>
+                @if (message is not null) { <span class="contact-error" id="Message-error">@message</span> }
+            </div>
+            <div class="contact-trap" aria-hidden="true">
+                <label for="Website">Leave this empty</label>
+                <input id="Website" name="Website" tabindex="-1" autocomplete="off" />
+            </div>
+            <button class="btn btn-primary" type="submit">Send message</button>
+            <p class="muted contact-privacy">This emails me your name, address and message through Cloudflare. The site doesn't store them. <a href="/privacy">Privacy</a></p>
+        </form>
+    }
+</section>

@@ -83,6 +83,7 @@ startup. Sign in at `/Account/Login` with username `admin` (or `Admin:Username`)
 | Admin username | `Admin__Username` | Defaults to `admin`. |
 | Admin password | `Admin__Password` | Required on first run, to create the admin account. |
 | Cloudinary | `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` | Optional; without them uploads are stored on local disk. |
+| Contact form | `Email__CloudflareAccountId`, `Email__CloudflareApiToken`, `Email__From`, `Email__To` | Optional. Sends through [Cloudflare Email Service](https://developers.cloudflare.com/email-service/): a token with only *Email Sending Write*, and a sender on a domain set up there, e.g. `contact@shoaibriaz.com`. `/contact` appears once the first three are set. `Email__To` defaults to the profile's email and must be a verified destination address in Cloudflare. |
 | Telemetry retention | `Telemetry__RetentionDays` | Days to keep visit and sign-in records. Default 180. |
 | Search Console verification | `Google__SiteVerification` | Optional `<meta name="google-site-verification">` token (`Google:SiteVerification`). |
 | Port | `PORT` | Default 8080. |

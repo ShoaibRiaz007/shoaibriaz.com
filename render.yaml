@@ -19,3 +19,9 @@ services:
         sync: false
       - key: Cloudinary__ApiSecret
         sync: false
+      - key: Email__CloudflareAccountId
+        sync: false
+      - key: Email__CloudflareApiToken
+        sync: false
+      - key: Email__From
+        sync: false

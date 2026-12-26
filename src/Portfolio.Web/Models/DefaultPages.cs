@@ -40,6 +40,9 @@ public static class DefaultPages
 
         An image linked from another website loads from that website.
 
+        ## Writing to me
+        If you use the contact form, your name, email address and message are sent to me as an email through **Cloudflare**. The site itself doesn't store them.
+
         ## Signing in
         The sign-in page is for the site's owner. It and the admin area set only the cookies they need: one that protects the sign-in form, the session once signed in, and a short-lived one for "saved" messages in the admin area. For security, each sign-in attempt records the time, the admin account it was for (if any), the IP address, the browser and an approximate country from its language. Passwords are never recorded. These records are deleted on the same schedule as visit reports.
 
