@@ -23,7 +23,7 @@ public class PublicApiTests
     {
         var facade = new PublicContentFacade(
             _bios, _services, _experiences, _projects, _skills,
-            _testimonials, _educations, _certifications, _media);
+            _testimonials, _educations, _certifications, _media, new FakeRepository<Article>());
         return new PublicApiController(facade);
     }
 

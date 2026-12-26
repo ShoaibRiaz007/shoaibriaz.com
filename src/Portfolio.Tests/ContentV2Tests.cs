@@ -114,7 +114,7 @@ public class AdminContentFacadeV2Tests
     private AdminContentFacade Sut() => new(
         _bios, new FakeRepository<Service>(), _experiences, _projects, new FakeRepository<Skill>(),
         new FakeRepository<Testimonial>(), new FakeRepository<Education>(), new FakeRepository<Certification>(),
-        new FakeRepository<ProjectMedia>(), new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
+        new FakeRepository<ProjectMedia>(), new FakeRepository<Article>(), new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
 
     private void AddProjects(params int[] ids)
     {

@@ -12,6 +12,26 @@ namespace Portfolio.Tests;
 public class RichTextTests
 {
     [Fact]
+    public void Parse_NumberedListsAndImages()
+    {
+        var blocks = RichText.Parse("Steps:\n1. One\n2. **Two**\n- dot\n\n![A boat](https://x.dev/a.png)\n![No](javascript:alert)\n![Http](http://x.dev/a.png)");
+        Assert.Collection(blocks,
+            b => Assert.IsType<RichText.Paragraph>(b),
+            b => Assert.Equal(2, Assert.IsType<RichText.NumberedList>(b).Items.Count),
+            b => Assert.Single(Assert.IsType<RichText.BulletList>(b).Items),
+            b => Assert.Equal(new RichText.Image("A boat", "https://x.dev/a.png"), b),
+            b => Assert.IsType<RichText.Paragraph>(b));   // unsafe or insecure addresses never become an <img>
+    }
+
+    [Theory]
+    [InlineData("on *Fruit Ninja*, we", "Fruit Ninja")]
+    [InlineData("2 * 3 * 4", null)]
+    [InlineData("a*b*c", null)]
+    [InlineData("**bold**", null)]
+    public void Inlines_Italic(string text, string? expected)
+        => Assert.Equal(expected, RichText.Inlines(text).OfType<RichText.Italic>().SingleOrDefault()?.Value);
+
+    [Fact]
     public void Parses_HeadingsParagraphsAndBullets()
     {
         var blocks = RichText.Parse("Intro line one\nline two\n\n## Section\n- first\n- second\n\nAfter.");

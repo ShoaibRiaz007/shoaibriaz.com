@@ -10,4 +10,5 @@ public enum ContentKind
     Testimonials,
     Education,
     Certifications,
+    Articles,
 }

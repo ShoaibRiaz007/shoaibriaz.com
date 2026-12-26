@@ -36,7 +36,7 @@ public class WritePathHardeningTests
     private AdminContentFacade Sut() => new(
         _bios, new FakeRepository<Service>(), new FakeRepository<Experience>(), _projects, new FakeRepository<Skill>(),
         new FakeRepository<Testimonial>(), new FakeRepository<Education>(), new FakeRepository<Certification>(),
-        _media, new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
+        _media, new FakeRepository<Article>(), new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
 
     private AdminController Controller(NotFoundCache? notFound = null)
     {
@@ -160,7 +160,7 @@ public class WritePathHardeningTests
         _projects.Items.Add(new Project { Id = 3, Title = "A", Slug = "a", SortOrder = 1 });
         var site = new PublicContentFacade(
             _bios, new FakeRepository<Service>(), new FakeRepository<Experience>(), _projects, new FakeRepository<Skill>(),
-            new FakeRepository<Testimonial>(), new FakeRepository<Education>(), new FakeRepository<Certification>(), _media);
+            new FakeRepository<Testimonial>(), new FakeRepository<Education>(), new FakeRepository<Certification>(), _media, new FakeRepository<Article>());
 
         Assert.Equal(new[] { 3, 5 }, (await site.GetProjectsAsync()).Projects.Select(p => p.Id));
         Assert.Equal(new[] { 3, 5 }, (await Sut().GetDashboardAsync()).Projects.Select(p => p.Id));
@@ -229,7 +229,7 @@ public class NotFoundCacheTests
         var facade = new AdminContentFacade(
             new FakeRepository<Bio>(), new FakeRepository<Service>(), new FakeRepository<Experience>(), projects,
             new FakeRepository<Skill>(), new FakeRepository<Testimonial>(), new FakeRepository<Education>(),
-            new FakeRepository<Certification>(), new FakeRepository<ProjectMedia>(), new FakeRepository<AdminUser>(),
+            new FakeRepository<Certification>(), new FakeRepository<ProjectMedia>(), new FakeRepository<Article>(), new FakeRepository<AdminUser>(),
             new PasswordHasher(), new FakeFileStorage(), new FakeUnitOfWork());
         var http = new DefaultHttpContext();
         var controller = new AdminController(facade, new NullOutputCacheStore(), cache)

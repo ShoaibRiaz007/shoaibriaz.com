@@ -24,7 +24,7 @@ public class ListStateTests
     private AdminContentFacade Sut() => new(
         _bios, _services, _experiences, _projects, new FakeRepository<Skill>(),
         new FakeRepository<Testimonial>(), new FakeRepository<Education>(), new FakeRepository<Certification>(),
-        _media, new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
+        _media, new FakeRepository<Article>(), new FakeRepository<AdminUser>(), new PasswordHasher(), _files, new FakeUnitOfWork());
 
     [Fact]
     public async Task StaleServiceForm_KeepsOrderAndVisibility()
@@ -128,7 +128,7 @@ public class PublicOrderingTests
         projects.Items.Add(new Project { Id = 2, Slug = "featured", SortOrder = 2, IsFeatured = true });
         var sut = new PublicContentFacade(new FakeRepository<Bio>(), new FakeRepository<Service>(), new FakeRepository<Experience>(),
             projects, new FakeRepository<Skill>(), new FakeRepository<Testimonial>(), new FakeRepository<Education>(),
-            new FakeRepository<Certification>(), new FakeRepository<ProjectMedia>());
+            new FakeRepository<Certification>(), new FakeRepository<ProjectMedia>(), new FakeRepository<Article>());
 
         Assert.Equal(new[] { "plain", "featured" }, (await sut.GetSiteAsync()).Projects.Select(p => p.Slug));
         Assert.Equal(new[] { "plain", "featured" }, (await sut.GetProjectsAsync()).Projects.Select(p => p.Slug));

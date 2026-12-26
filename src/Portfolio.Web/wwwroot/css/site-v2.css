@@ -900,7 +900,9 @@ details.more[open] .when-open { display: inline; }
     color: var(--text-dim);
     margin-bottom: 16px;
 }
-.article-content ul {
+.article-content figure { margin: 24px 0; }
+.article-content figure img { display: block; max-width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.article-content :is(ul, ol):not(.chips) {
     margin: 0 0 16px 20px;
     color: var(--text-dim);
     line-height: 1.6;

@@ -659,7 +659,13 @@ html:has(.step-rail) { scroll-padding-top: calc(var(--topbar-h) + 84px); }
 .policy-preview h2 { font-size: 1rem; font-weight: 700; color: var(--text); margin: 22px 0 6px; }
 .policy-preview h2:first-child { margin-top: 0; }
 .policy-preview ul { padding-left: 18px; display: grid; gap: 4px; list-style: disc; }
-.policy-preview p + p, .policy-preview ul + p, .policy-preview p + ul { margin-top: 8px; }
+.policy-preview ol { padding-left: 22px; display: grid; gap: 4px; list-style: decimal; }
+.policy-preview h3 { font-size: .95rem; font-weight: 700; color: var(--text); margin: 16px 0 6px; }
+.policy-preview .code-block { margin: 12px 0; }
+.policy-preview pre { padding: 12px; overflow-x: auto; font-size: .82rem; border: 1px solid var(--border); border-radius: 8px; }
+.policy-preview figure img { max-width: 100%; height: auto; }
+.policy-preview blockquote { margin: 12px 0; padding-left: 12px; border-left: 3px solid var(--border); }
+.policy-preview p + p, .policy-preview :is(ul, ol) + p, .policy-preview p + :is(ul, ol) { margin-top: 8px; }
 
 .media-caption-form.is-edited .form-control { border-color: var(--warn); }
 .media-caption-form.is-edited .btn { color: var(--accent-strong); background: var(--accent-soft); }

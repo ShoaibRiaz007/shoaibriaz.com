@@ -1,0 +1,137 @@
+@model Article
+@using Portfolio.Application.Facades
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "New article" : "Edit article";
+    ViewData["ListSlug"] = "articles";
+    var listUrl = Url.Action("List", new { kind = "articles" })!;
+    var pillars = (ViewBag.Pillars as IReadOnlyList<Article> ?? []).Where(p => p.Id != Model.Id).ToList();
+    var lede = isNew ? "Write it here, save it as a hidden draft, and show it from the list when it's ready." : Model.Title;
+}
+<partial name="_EditHeader" model="@(new EditPageHeader("Articles", listUrl, (string)ViewData["Title"]!, lede))" />
+
+<form asp-action="EditArticle" method="post" class="admin-form" data-dirty-guard>
+    <div asp-validation-summary="ModelOnly" class="form-alert" role="alert"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <section class="form-section">
+        <div class="form-section-head">
+            <h2>Basics</h2>
+            <p>The title and summary are also what search engines and link previews show.</p>
+        </div>
+        <div class="form-grid">
+            <div class="field span-2">
+                <label asp-for="Title" class="form-label">Title <span class="req">Required</span></label>
+                <input asp-for="Title" class="form-control" maxlength="200" required />
+                <span asp-validation-for="Title" class="field-error"></span>
+            </div>
+            <div class="field span-2">
+                <label asp-for="Summary" class="form-label"></label>
+                <textarea asp-for="Summary" class="form-control" rows="3" maxlength="500" aria-describedby="Summary-help"></textarea>
+                <div class="field-meta"><span class="field-help" id="Summary-help">One or two sentences. Search results show about the first @PublicSite.DescriptionMax characters.</span></div>
+            </div>
+            <div class="field">
+                <label asp-for="Category" class="form-label"></label>
+                <input asp-for="Category" class="form-control" maxlength="100" placeholder="Unity" />
+                <div class="field-meta"></div>
+            </div>
+            <div class="field">
+                <label asp-for="PublishedDate" class="form-label">Published on</label>
+                <input asp-for="PublishedDate" type="date" class="form-control" value="@Model.PublishedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                <span asp-validation-for="PublishedDate" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="form-section">
+        <div class="form-section-head">
+            <h2>Article</h2>
+            <p>Reading time is worked out from the text.</p>
+        </div>
+        <div class="form-grid">
+            <div class="field span-2">
+                <label asp-for="Body" class="form-label">Text <span class="req">Required</span></label>
+                <textarea asp-for="Body" class="form-control policy-editor" rows="28" maxlength="@AdminContentFacade.MaxArticleBodyLength" required spellcheck="true"></textarea>
+                <div class="field-meta"></div>
+                <span asp-validation-for="Body" class="field-error"></span>
+            </div>
+            <div class="field span-2">
+                <label asp-for="Highlights" class="form-label">Key takeaways</label>
+                <textarea asp-for="Highlights" class="form-control" rows="4" maxlength="5000" aria-describedby="Highlights-help"></textarea>
+                <div class="field-meta"><span class="field-help" id="Highlights-help">One per line, shown above the text. Leave empty to skip the box.</span></div>
+            </div>
+        </div>
+        <details class="format-help">
+            <summary>Formatting</summary>
+            <ul>
+                <li><code>## Heading</code> starts a section and appears in "On this page"; <code>### Heading</code> is a smaller one.</li>
+                <li>A blank line starts a new paragraph.</li>
+                <li><code>- item</code> lines make a bullet list, <code>1. item</code> lines a numbered one.</li>
+                <li><code>**bold**</code>, <code>*italic*</code>, <code>`code`</code> and <code>[link text](https://example.com)</code>. Links can also be a site path like <code>/cv</code>.</li>
+                <li><code>![what the image shows](https://…)</code> on its own line shows an image.</li>
+                <li><code>&gt; text</code> is a quote.</li>
+                <li>A line with <code>```csharp</code> starts a code block and a line with <code>```</code> ends it.</li>
+            </ul>
+        </details>
+    </section>
+
+    <section class="form-section">
+        <div class="form-section-head">
+            <h2>Topic and search</h2>
+            <p>All optional.</p>
+        </div>
+        <div class="form-grid">
+            <div class="field span-2">
+                <label asp-for="TechStack" class="form-label">Tech</label>
+                <input asp-for="TechStack" class="form-control" maxlength="500" placeholder="C#, Unity" aria-describedby="TechStack-help" />
+                <div class="field-meta"><span class="field-help" id="TechStack-help">Separated by commas.</span></div>
+            </div>
+            <div class="field span-2">
+                <div class="switch-field">
+                    <input asp-for="IsPillar" class="switch-input" role="switch" aria-describedby="IsPillar-help" />
+                    <label asp-for="IsPillar" class="switch-label">Main guide of a topic</label>
+                </div>
+                <p class="field-help" id="IsPillar-help">The first live main guide in the list leads the articles page and the home page.</p>
+            </div>
+            <div class="field">
+                <label asp-for="PillarSlug" class="form-label">Part of</label>
+                <select asp-for="PillarSlug" class="form-control" aria-describedby="PillarSlug-help">
+                    <option value="">Nothing (stands alone)</option>
+                    @foreach (var p in pillars) { <option value="@p.Slug">@p.Title</option> }
+                </select>
+                <div class="field-meta"><span class="field-help" id="PillarSlug-help">Links it to a main guide. Ignored if this is one.</span></div>
+            </div>
+            <div class="field">
+                <label asp-for="TargetKeyword" class="form-label">Search phrase</label>
+                <input asp-for="TargetKeyword" class="form-control" maxlength="200" aria-describedby="TargetKeyword-help" />
+                <div class="field-meta"><span class="field-help" id="TargetKeyword-help">Added to the page's data for search engines. Not shown to visitors.</span></div>
+            </div>
+            <div class="field span-2">
+                <label asp-for="Slug" class="form-label">Web address</label>
+                <input asp-for="Slug" class="form-control" maxlength="200" aria-describedby="Slug-help" />
+                <div class="field-meta"><span class="field-help" id="Slug-help">/article/… Left empty, it's made from the title. Changing it on a live article breaks existing links to it.</span></div>
+            </div>
+        </div>
+    </section>
+
+    <partial name="_OrderAndVisibility" model="Model" />
+    <partial name="_SaveBar" model="@(new SaveBarModel(listUrl, isNew ? "Create article" : "Save article"))" />
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Body))
+{
+    <section class="panel" aria-labelledby="preview-heading">
+        <div class="panel-head">
+            <div>
+                <h2 id="preview-heading">Preview</h2>
+                <p class="panel-sub">
+                    How the text looked when this page loaded (@Model.ReadingTime).
+                    @if (!isNew && Model.IsPublished) { <a href="/article/@Model.Slug" target="_blank" rel="noopener">Open on the site</a> }
+                </p>
+            </div>
+        </div>
+        <div class="policy-preview">
+            <partial name="_RichText" model="RichText.Parse(Model.Body)" />
+        </div>
+    </section>
+}

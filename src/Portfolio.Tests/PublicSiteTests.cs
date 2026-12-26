@@ -231,6 +231,44 @@ public class PublicSiteTests
     }
 }
 
+public class SizedImageTests
+{
+    [Theory]
+    [InlineData("https://res.cloudinary.com/x/image/upload/v1/portfolio/a.png", "https://res.cloudinary.com/x/image/upload/c_limit,f_auto,q_auto,w_800/v1/portfolio/a.png")]
+    [InlineData("https://res.cloudinary.com/x/image/upload/v1/portfolio/a.gif", null)]
+    [InlineData("https://res.cloudinary.com/x/image/upload/w_10/v1/a.png", null)]
+    [InlineData("https://img.example.com/image/upload/v1/a.png", null)]
+    [InlineData("/uploads/a.jpg", null)]
+    public void OnlyPlainCloudinaryImagesAreResized(string url, string? expected)
+        => Assert.Equal(expected ?? url, PublicSite.SizedImage(url, 800));
+}
+
+public class DevelopmentDatabaseTests
+{
+    private static void Check(string host, bool development = true, string? allow = null)
+        => Portfolio.Infrastructure.Persistence.ConnectionStringBuilder.RequireLocalForDevelopment($"Host={host};Database=d", development,
+            new Microsoft.Extensions.Configuration.ConfigurationManager { ["Database:AllowRemote"] = allow });
+
+    [Theory]
+    [InlineData("localhost")]
+    [InlineData("127.0.0.1")]
+    [InlineData("::1")]
+    [InlineData("db")]
+    [InlineData("/var/run/postgresql")]
+    public void LocalHosts_AreAllowed(string host) => Check(host);
+
+    [Theory]
+    [InlineData("ep-x.neon.tech")]
+    [InlineData("10.0.0.5")]
+    [InlineData("localhost,ep-x.neon.tech")]
+    public void RemoteHosts_AreRefusedInDevelopment_UnlessAllowed(string host)
+    {
+        Assert.Throws<InvalidOperationException>(() => Check(host));
+        Check(host, development: false);
+        Check(host, allow: "true");
+    }
+}
+
 public class NotFoundRouteTests
 {
     // Re-execution keeps the request's method, so a GET-only target turned a POST to a missing URL into a 405.

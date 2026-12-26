@@ -9,9 +9,12 @@ privacy policy and an interactive 3D tour of the portfolio.
 
 - **Public site:** home page (with featured case studies and featured technical articles), projects with search, area filters and "Show more", project case studies with image and video galleries, technical articles hub (`/articles`, `/article/{slug}`), CV page, privacy policy, sitemap (`GET`/`HEAD`) and robots.txt (`GET`/`HEAD`), plus immutable caching on content-hashed (`?v=`) static assets.
 - **SEO:** schema.org `Person` / `WebSite` / `ProfilePage` / `ProfessionalService` / `TechArticle` JSON-LD data, Open Graph tags, canonical URLs, optional Google Search Console verification tag.
-- **Admin panel** (`/Admin`): edit the profile, projects, experience, skills, services, education, certifications,
+- **Admin panel** (`/Admin`): edit the profile, projects, articles, experience, skills, services, education, certifications,
   testimonials and the privacy policy; reorder and hide items; guided project editor with multi-file uploads, cover
   selection and captions.
+- **Articles** (`/Admin/List/articles`): written in light markup (headings, lists, code, images, links) with a preview,
+  hidden drafts and optional grouping under a main guide. `ArticleSeedData` fills an empty table once; after that the
+  admin owns them.
 - **Activity** (`/Admin/Activity`): anonymous, cookie-free page-view statistics, views per project, and the sign-in
   log, with search and paging. Records are deleted after 180 days.
 - **3D tour** (`/world`): three.js scene built with Vite.
@@ -74,6 +77,7 @@ startup. Sign in at `/Account/Login` with username `admin` (or `Admin:Username`)
 | Setting | Environment variable | Notes |
 |---|---|---|
 | Database | `DATABASE_URL` | `postgres://user:pass@host/db` URL or a keyword connection string. Locally, `ConnectionStrings:DefaultConnection` also works. Required. |
+| Remote database in development | `Database__AllowRemote` | In the Development environment the site refuses to start on a database that isn't on this machine, because starting migrates and seeds it. `true` allows it. |
 | Admin username | `Admin__Username` | Defaults to `admin`. |
 | Admin password | `Admin__Password` | Required on first run, to create the admin account. |
 | Cloudinary | `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` | Optional; without them uploads are stored on local disk. |

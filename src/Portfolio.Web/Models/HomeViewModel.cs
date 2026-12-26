@@ -16,6 +16,8 @@ public class HomeViewModel : IPublicPage
     public List<Education> Educations { get; set; } = new();
     public List<Certification> Certifications { get; set; } = new();
     public IReadOnlyList<Article> Articles { get; set; } = Array.Empty<Article>();
+    /// <summary>All live articles; <see cref="Articles"/> holds the few the page shows.</summary>
+    public int TotalArticles { get; set; }
     public int TotalProjects { get; set; }
     public PageMeta Meta { get; set; } = new("", "", "/");
     public PersonFacts? Person { get; set; }

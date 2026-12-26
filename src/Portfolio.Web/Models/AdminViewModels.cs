@@ -44,6 +44,7 @@ public static class AdminOverview
     public static readonly IReadOnlyList<AdminSection> Sections = new[]
     {
         new AdminSection(ContentKind.Projects, "Projects", "project", "folder", "EditProject", "DeleteProject"),
+        new AdminSection(ContentKind.Articles, "Articles", "article", "file", "EditArticle", "DeleteArticle"),
         new AdminSection(ContentKind.Experience, "Experience", "role", "briefcase", "EditExperience", "DeleteExperience"),
         new AdminSection(ContentKind.Education, "Education", "education", "graduation", "EditEducation", "DeleteEducation"),
         new AdminSection(ContentKind.Certifications, "Certifications", "certification", "award", "EditCertification", "DeleteCertification"),
@@ -86,6 +87,7 @@ public static class AdminOverview
         ContentKind.Skills => d.Skills.ToList<IOrderedContent>(),
         ContentKind.Services => d.Services.ToList<IOrderedContent>(),
         ContentKind.Testimonials => d.Testimonials.ToList<IOrderedContent>(),
+        ContentKind.Articles => d.Articles.ToList<IOrderedContent>(),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -172,6 +174,9 @@ public static class AdminOverview
             ContentKind.Testimonials => (new[] { "Quote" },
                 d.Testimonials.Select(t => new ContentRow(t.Id, t.Author, t.AuthorTitle, t.IsPublished,
                     new[] { PublicSite.Truncate(t.Quote, 70) })).ToList()),
+            ContentKind.Articles => (new[] { "Category", "Published" },
+                d.Articles.Select(a => new ContentRow(a.Id, a.Title, a.IsPillar ? "Main guide" : "", a.IsPublished,
+                    new[] { a.Category, a.PublishedDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture) })).ToList()),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
         return new ContentListViewModel

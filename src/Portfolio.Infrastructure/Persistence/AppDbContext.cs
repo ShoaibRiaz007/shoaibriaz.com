@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<PageView> PageViews => Set<PageView>();
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
     public DbSet<SitePage> SitePages => Set<SitePage>();
+    public DbSet<Article> Articles => Set<Article>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -167,6 +168,20 @@ public class AppDbContext : DbContext
             p.Property(x => x.Title).HasMaxLength(Portfolio.Application.Facades.SitePageFacade.MaxTitleLength);
             p.Property(x => x.Body).HasMaxLength(Portfolio.Application.Facades.SitePageFacade.MaxBodyLength);
             p.HasIndex(x => x.Slug).IsUnique();
+        });
+
+        modelBuilder.Entity<Article>(a =>
+        {
+            a.Property(x => x.Title).HasMaxLength(200);
+            a.Property(x => x.Slug).HasMaxLength(250);
+            a.Property(x => x.PillarSlug).HasMaxLength(250);
+            a.Property(x => x.Summary).HasMaxLength(500);
+            a.Property(x => x.Body).HasMaxLength(Portfolio.Application.Facades.AdminContentFacade.MaxArticleBodyLength);
+            a.Property(x => x.Category).HasMaxLength(100);
+            a.Property(x => x.TechStack).HasMaxLength(500);
+            a.Property(x => x.TargetKeyword).HasMaxLength(200);
+            a.Property(x => x.Highlights).HasMaxLength(5_000);
+            a.HasIndex(x => x.Slug).IsUnique();
         });
 
         modelBuilder.Entity<LoginAttempt>(a =>

@@ -33,7 +33,7 @@ public class ProjectMediaTests
         _sut = new AdminContentFacade(
             new FakeRepository<Bio>(), new FakeRepository<Service>(), new FakeRepository<Experience>(), _projects,
             new FakeRepository<Skill>(), new FakeRepository<Testimonial>(), new FakeRepository<Education>(),
-            new FakeRepository<Certification>(), _media, new FakeRepository<AdminUser>(),
+            new FakeRepository<Certification>(), _media, new FakeRepository<Article>(), new FakeRepository<AdminUser>(),
             new PasswordHasher(), _files, new FakeUnitOfWork());
     }
 

@@ -1,21 +1,39 @@
 @model IReadOnlyList<RichText.Block>
+@using Microsoft.AspNetCore.Mvc.Rendering
 @* Renders parsed RichText. Every string goes through Razor's encoder; links were checked by RichText.SafeHref. *@
 @functions {
-    private void Inlines(IReadOnlyList<RichText.Inline> content)
+    // Built in code rather than as markup: Razor keeps the space after each closing tag, which put a gap between a
+    // link or code word and the punctuation after it.
+    private static Microsoft.AspNetCore.Html.IHtmlContent Inlines(IReadOnlyList<RichText.Inline> content)
     {
+        static TagBuilder Tag(string name, string text)
+        {
+            var tag = new TagBuilder(name);
+            tag.InnerHtml.Append(text);   // encodes
+            return tag;
+        }
+        var html = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
         foreach (var inline in content)
         {
             switch (inline)
             {
-                case RichText.Bold b: <strong>@b.Value</strong> break;
-                case RichText.InlineCode c: <code>@c.Value</code> break;
+                case RichText.Bold b: html.AppendHtml(Tag("strong", b.Value)); break;
+                case RichText.Italic i: html.AppendHtml(Tag("em", i.Value)); break;
+                case RichText.InlineCode c: html.AppendHtml(Tag("code", c.Value)); break;
                 case RichText.Link l:
-                    var external = l.Href.StartsWith("http", StringComparison.OrdinalIgnoreCase);
-                    <a href="@l.Href" rel="@(external ? "noopener" : null)" target="@(external ? "_blank" : null)">@l.Label</a>
+                    var a = Tag("a", l.Label);
+                    a.Attributes["href"] = l.Href;
+                    if (l.Href.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                    {
+                        a.Attributes["rel"] = "noopener";
+                        a.Attributes["target"] = "_blank";
+                    }
+                    html.AppendHtml(a);
                     break;
-                case RichText.Text t: @t.Value break;
+                case RichText.Text t: html.Append(t.Value); break;
             }
         }
+        return html;
     }
 }
 @foreach (var block in Model)
@@ -34,13 +52,19 @@
             </div>
             break;
         case RichText.Blockquote bq:
-            <blockquote><p>@{ Inlines(bq.Content); }</p></blockquote>
+            <blockquote><p>@Inlines(bq.Content)</p></blockquote>
             break;
         case RichText.BulletList list:
-            <ul>@foreach (var item in list.Items) { <li>@{ Inlines(item); }</li> }</ul>
+            <ul>@foreach (var item in list.Items) { <li>@Inlines(item)</li> }</ul>
+            break;
+        case RichText.NumberedList list:
+            <ol>@foreach (var item in list.Items) { <li>@Inlines(item)</li> }</ol>
+            break;
+        case RichText.Image img:
+            <figure><img src="@img.Src" alt="@img.Alt" loading="lazy" decoding="async" /></figure>
             break;
         case RichText.Paragraph p:
-            <p>@{ Inlines(p.Content); }</p>
+            <p>@Inlines(p.Content)</p>
             break;
     }
 }

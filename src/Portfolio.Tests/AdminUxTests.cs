@@ -24,7 +24,7 @@ public class AdminUxControllerTests
         var facade = new AdminContentFacade(
             new FakeRepository<Bio>(), new FakeRepository<Service>(), new FakeRepository<Experience>(), _projects, _skills,
             new FakeRepository<Testimonial>(), new FakeRepository<Education>(), new FakeRepository<Certification>(),
-            new FakeRepository<ProjectMedia>(), new FakeRepository<AdminUser>(), new PasswordHasher(), new FakeFileStorage(),
+            new FakeRepository<ProjectMedia>(), new FakeRepository<Article>(), new FakeRepository<AdminUser>(), new PasswordHasher(), new FakeFileStorage(),
             new FakeUnitOfWork());
         var http = new DefaultHttpContext();
         if (ajax) http.Request.Headers.XRequestedWith = "XMLHttpRequest";
@@ -151,7 +151,7 @@ public class AdminOverviewTests
         IReadOnlyList<Testimonial>? testimonials = null, IReadOnlyList<Skill>? skills = null) => new(
         bio ?? new Bio(), Array.Empty<Service>(), Array.Empty<Experience>(), projects ?? Array.Empty<Project>(),
         skills ?? Array.Empty<Skill>(), testimonials ?? Array.Empty<Testimonial>(), Array.Empty<Education>(),
-        Array.Empty<Certification>());
+        Array.Empty<Certification>(), Array.Empty<Article>());
 
     private static ChecklistItem Check(AdminDashboard d, string label) => AdminOverview.Checklist(d).Single(c => c.Label == label);
 

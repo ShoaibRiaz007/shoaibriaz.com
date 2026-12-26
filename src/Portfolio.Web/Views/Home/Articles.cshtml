@@ -3,6 +3,7 @@
     Layout = "_SiteLayout";
     var pillar = Model.PillarArticle;
     var clusters = Model.ClusterArticles;
+    var others = Model.OtherArticles;
 }
 
 <div data-progress>
@@ -16,12 +17,14 @@
             </nav>
             <h1 data-enter="hero" style="--i:1">Engineering Architecture &amp; Deep Dives</h1>
             <p class="lede" data-enter="hero" style="--i:2">
-                Production-tested architectural blueprints, systems engineering tutorials, and GenAI pipeline implementations across .NET 9, Windows IPC, Unity, and hybrid desktop systems.
+                Architecture guides and build notes: .NET desktop systems, Windows IPC, Office add-ins, Unity tooling, and how this site and its island work.
             </p>
         </div>
     </header>
 
     <div class="container articles-hub">
+        @if (pillar is not null)
+        {
         <section class="articles-hub-section" aria-labelledby="pillar-heading">
             <div class="section-head" data-enter="heading">
                 <div>
@@ -30,9 +33,12 @@
                 </div>
             </div>
 
-            <partial name="_ArticleCard" model="pillar" view-data="@(new ViewDataDictionary(ViewData) { ["AsPillar"] = true, ["MaxTech"] = 0, ["PointerGlow"] = true, ["ShowHighlights"] = true, ["ShowFocus"] = true })" />
+            <partial name="_ArticleCard" model="pillar" view-data="@(new ViewDataDictionary(ViewData) { ["AsPillar"] = true, ["MaxTech"] = 0, ["PointerGlow"] = true, ["ShowHighlights"] = true, ["ShowReadMore"] = true })" />
         </section>
+        }
 
+        @if (clusters.Any())
+        {
         <section class="articles-hub-section" aria-labelledby="clusters-heading">
             <div class="section-head" data-enter="heading">
                 <div>
@@ -48,5 +54,30 @@
                 }
             </div>
         </section>
+        }
+
+        @if (others.Any())
+        {
+        <section class="articles-hub-section" aria-labelledby="others-heading">
+            <div class="section-head" data-enter="heading">
+                <div>
+                    <span class="kicker">Build notes</span>
+                    <h2 id="others-heading">Things I've built</h2>
+                </div>
+            </div>
+
+            <div class="article-grid" data-stagger data-pointer-each="glow">
+                @foreach (var article in others)
+                {
+                    <partial name="_ArticleCard" model="article" view-data="@(new ViewDataDictionary(ViewData) { ["MaxTech"] = 8 })" />
+                }
+            </div>
+        </section>
+        }
+
+        @if (pillar is null && !others.Any())
+        {
+            <p class="muted">No articles yet.</p>
+        }
     </div>
 </div>

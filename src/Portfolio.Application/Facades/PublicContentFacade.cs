@@ -17,16 +17,17 @@ public class PublicContentFacade : IPublicContentFacade
     private readonly IRepository<Education> _educations;
     private readonly IRepository<Certification> _certifications;
     private readonly IRepository<ProjectMedia> _media;
+    private readonly IRepository<Article> _articles;
 
     public PublicContentFacade(
         IRepository<Bio> bios, IRepository<Service> services, IRepository<Experience> experiences,
         IRepository<Project> projects, IRepository<Skill> skills, IRepository<Testimonial> testimonials,
         IRepository<Education> educations, IRepository<Certification> certifications,
-        IRepository<ProjectMedia> media)
+        IRepository<ProjectMedia> media, IRepository<Article> articles)
     {
         _bios = bios; _services = services; _experiences = experiences;
         _projects = projects; _skills = skills; _testimonials = testimonials;
-        _educations = educations; _certifications = certifications; _media = media;
+        _educations = educations; _certifications = certifications; _media = media; _articles = articles;
     }
 
     /// <summary>Home page highlights need at least this many featured projects; below that the home page
@@ -55,13 +56,14 @@ public class PublicContentFacade : IPublicContentFacade
         var testimonials = await PublishedAsync(_testimonials, ct);
         var educations = await PublishedAsync(_educations, ct);
         var certifications = await PublishedAsync(_certifications, ct);
+        var articles = await PublishedAsync(_articles, ct);
         var allProjects = await PublishedAsync(_projects, ct);
 
         var prominent = allProjects.Where(p => p.IsFeatured).Take(prominentCount).ToList();
         if (prominent.Count < MinFeaturedProjects) prominent = allProjects.Take(prominentCount).ToList();
 
         return new HomeData(bio, services, experiences, prominent, allProjects.Count, skills, testimonials,
-            educations, certifications);
+            educations, certifications, articles);
     }
 
     public async Task<ProjectsData> GetProjectsAsync(CancellationToken ct = default)
@@ -77,6 +79,9 @@ public class PublicContentFacade : IPublicContentFacade
             .ToList();
         return new ProjectsData(projects, categories, await BioAsync(ct));
     }
+
+    public async Task<ArticlesData> GetArticlesAsync(CancellationToken ct = default)
+        => new(await PublishedAsync(_articles, ct), await BioAsync(ct));
 
     public async Task<ProjectDetail?> GetProjectDetailAsync(string slug, CancellationToken ct = default)
     {

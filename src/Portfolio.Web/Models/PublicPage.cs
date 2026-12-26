@@ -179,6 +179,17 @@ public static class PublicSite
     private static readonly Regex ProofPattern = new(@"^\s*([~≈<>+$€£]?[0-9][^\s]*(?:\s+[–—-]\s*[0-9][^\s]*)?)(.*)$",
         RegexOptions.Compiled | RegexOptions.Singleline);
 
+    /// <summary>A Cloudinary image scaled down to <paramref name="width"/> and sent in a format the browser prefers.
+    /// Other addresses are returned as they are, and so are GIFs, which Cloudinary can make larger.</summary>
+    public static string SizedImage(string url, int width)
+    {
+        const string marker = "/image/upload/v";
+        if (!url.StartsWith("https://res.cloudinary.com/", StringComparison.OrdinalIgnoreCase)
+            || url.EndsWith(".gif", StringComparison.OrdinalIgnoreCase)) return url;
+        var i = url.IndexOf(marker, StringComparison.Ordinal);
+        return i < 0 ? url : url.Insert(i + marker.Length - 1, $"c_limit,f_auto,q_auto,w_{width}/");
+    }
+
     /// <summary>A video embed in the providers' privacy modes: YouTube's no-cookie domain, and Vimeo's Do Not Track.
     /// Stored embeds keep their canonical URL; this is applied when the page renders them.</summary>
     public static string PrivateEmbed(string url)
@@ -208,7 +219,7 @@ public static class PublicSite
             ["addressRegion"] = region,
             ["addressCountry"] = country,
         });
-        Dictionary<string, object?> TechArticleNode(string headline, string description, string? techStack, string? category, string? proficiency)
+        Dictionary<string, object?> TechArticleNode(string headline, string description, string? techStack, string? category, string? proficiency, DateOnly? published = null)
         {
             var keywords = Csv(techStack);
             return Compact(new()
@@ -225,6 +236,7 @@ public static class PublicSite
                 ["keywords"] = keywords.Length > 0 ? string.Join(", ", keywords) : null,
                 ["about"] = string.IsNullOrWhiteSpace(category) ? null : category,
                 ["proficiencyLevel"] = proficiency,
+                ["datePublished"] = published?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             });
         }
         var person = Compact(new()
@@ -288,7 +300,7 @@ public static class PublicSite
 
         if (article is not null)
         {
-            graph.Add(TechArticleNode(article.Title, article.Summary, article.TechStack, article.Category, "Expert"));
+            graph.Add(TechArticleNode(article.Title, article.Summary, $"{article.TechStack}, {article.TargetKeyword}", article.Category, "Expert", article.PublishedDate));
         }
 
         return JsonSerializer.Serialize(new Dictionary<string, object> { ["@context"] = "https://schema.org", ["@graph"] = graph });

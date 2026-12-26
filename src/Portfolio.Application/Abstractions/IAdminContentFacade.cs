@@ -56,6 +56,15 @@ public interface IAdminContentFacade
     Task SaveCertificationAsync(Certification certification, CancellationToken ct = default);
     Task DeleteCertificationAsync(int id, CancellationToken ct = default);
 
+    // Articles
+    Task<Article?> GetArticleAsync(int id, CancellationToken ct = default);
+    /// <summary>Saves the edit form. The slug is made URL-safe and unique; renaming a pillar's slug carries its
+    /// articles along.</summary>
+    Task SaveArticleAsync(Article article, CancellationToken ct = default);
+    Task DeleteArticleAsync(int id, CancellationToken ct = default);
+    /// <summary>Every pillar article (hidden ones too), in list order, for the editor's "Part of" choice.</summary>
+    Task<IReadOnlyList<Article>> GetPillarArticlesAsync(CancellationToken ct = default);
+
     // Ordering & visibility (every list)
     /// <summary>Rewrites SortOrder to match <paramref name="orderedIds"/> (1-based). Ids not listed keep
     /// their relative order after the listed ones, so a stale admin tab can't drop rows.</summary>

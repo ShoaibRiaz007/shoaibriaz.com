@@ -18,6 +18,7 @@ builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 // ---- Composition root: wire the layers ----
 var connectionString = ConnectionStringBuilder.Build(builder.Configuration);
+ConnectionStringBuilder.RequireLocalForDevelopment(connectionString, builder.Environment.IsDevelopment(), builder.Configuration);
 var uploadsPath = Path.Combine(builder.Environment.WebRootPath, "uploads");
 var fileStorage = new FileStorageOptions(uploadsPath, "/uploads");
 var adminSeed = new AdminSeedOptions(
@@ -136,6 +137,9 @@ builder.Services.AddOutputCache(options =>
 });
 
 var app = builder.Build();
+
+if (!app.Environment.IsDevelopment() && !cloudinary.IsConfigured)
+    app.Logger.LogWarning("Cloudinary isn't configured: uploads go to this machine's disk, and a host with a temporary disk loses them on the next deploy.");
 
 app.UseForwardedHeaders();
 

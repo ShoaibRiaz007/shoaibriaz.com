@@ -15,6 +15,10 @@ namespace Portfolio.Controllers;
 
 public class HomeController : Controller
 {
+    /// <summary>Articles on the home page besides the pillar.</summary>
+    private const int HomeArticles = 3;
+    private const int RelatedArticles = 3;
+
     private readonly IPublicContentFacade _content;
     private readonly NotFoundCache _notFound;
     private readonly IConfiguration _config;
@@ -40,7 +44,8 @@ public class HomeController : Controller
             Testimonials = data.Testimonials.ToList(),
             Educations = data.Educations.ToList(),
             Certifications = data.Certifications.ToList(),
-            Articles = DefaultArticles.All,
+            Articles = ArticleTopics.Featured(data.Articles, HomeArticles),
+            TotalArticles = data.Articles.Count,
             TotalProjects = data.TotalProjects,
             Person = PersonFacts.From(data.Experiences, data.Skills, data.Educations),
             Meta = new PageMeta(
@@ -159,15 +164,18 @@ public class HomeController : Controller
     [OutputCache(PolicyName = "public-content")]
     public async Task<IActionResult> Articles(CancellationToken ct)
     {
-        var bio = await _content.GetBioAsync(ct);
+        var (articles, bio) = await _content.GetArticlesAsync(ct);
+        var pillar = articles.FirstOrDefault(a => a.IsPillar);
+        var cluster = articles.Where(a => pillar is not null && !a.IsPillar && a.PillarSlug == pillar.Slug).ToList();
         return View(new ArticlesViewModel
         {
             Bio = bio,
-            PillarArticle = DefaultArticles.Pillar,
-            ClusterArticles = DefaultArticles.All.Where(a => !a.IsPillar).ToList(),
+            PillarArticle = pillar,
+            ClusterArticles = cluster,
+            OtherArticles = articles.Where(a => a != pillar && !cluster.Contains(a)).ToList(),
             Meta = new PageMeta(
                 $"Technical Articles & Architecture — {bio.FullName}",
-                "In-depth architectural guides on Enterprise .NET 9, Named Pipes IPC, Unity GenAI pipelines, and modern Office add-ins.",
+                "Articles on .NET desktop architecture, named-pipe IPC, Office add-ins, Unity tooling, three.js and running a small site well.",
                 "/articles"),
         });
     }
@@ -176,19 +184,16 @@ public class HomeController : Controller
     [OutputCache(PolicyName = "public-content")]
     public async Task<IActionResult> Article(string slug, CancellationToken ct)
     {
-        var article = DefaultArticles.FindBySlug(slug);
+        var (articles, bio) = await _content.GetArticlesAsync(ct);
+        var article = articles.FirstOrDefault(a => a.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
         if (article is null) return await NotFoundPageAsync(ct);
-
-        var bio = await _content.GetBioAsync(ct);
-        var related = DefaultArticles.All.Where(a => !a.IsPillar && !a.Slug.Equals(article.Slug, StringComparison.OrdinalIgnoreCase)).ToList();
-        var pillar = article.IsPillar ? null : DefaultArticles.Pillar;
 
         return View(new ArticleDetailViewModel
         {
             Bio = bio,
             Article = article,
-            PillarArticle = pillar,
-            RelatedArticles = related,
+            PillarArticle = ArticleTopics.PillarOf(article, articles),
+            RelatedArticles = ArticleTopics.Related(article, articles, RelatedArticles),
             Blocks = RichText.Parse(article.Body),
             Meta = new PageMeta(
                 $"{article.Title} — {bio.FullName}",
@@ -205,7 +210,7 @@ public class HomeController : Controller
         var data = await _content.GetProjectsAsync(ct);
         var origin = PublicSite.Origin(data.Bio, Request);
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
-        var articlePaths = new[] { "/articles" }.Concat(DefaultArticles.All.Select(a => $"/article/{a.Slug}"));
+        var articlePaths = new[] { "/articles" }.Concat((await _content.GetArticlesAsync(ct)).Articles.Select(a => $"/article/{a.Slug}"));
         var paths = new[] { "/", "/projects", "/cv", "/privacy" }
             .Concat(data.Projects.Select(p => $"/project/{p.Slug}"))
             .Concat(articlePaths);

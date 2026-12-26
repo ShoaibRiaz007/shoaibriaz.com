@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.OutputCaching;
 using Portfolio.Caching;
 using Portfolio.Application.Abstractions;
+using Portfolio.Application.Facades;
 using Portfolio.Application.Models;
 using Portfolio.Domain.Abstractions;
 using Portfolio.Domain.Entities;
@@ -427,6 +428,47 @@ public class AdminController : Controller
         await EvictPublicCacheAsync(ct);
         Flash("Certification deleted.");
         return RedirectToList(ContentKind.Certifications);
+    }
+
+    // ================= ARTICLES =================
+    [HttpGet]
+    public async Task<IActionResult> EditArticle(int? id, CancellationToken ct)
+    {
+        var model = id is null
+            ? new Article { PublishedDate = DateOnly.FromDateTime(DateTime.UtcNow) }
+            : await _admin.GetArticleAsync(id.Value, ct);
+        if (model is null) return NotFound();
+        ViewBag.Pillars = await _admin.GetPillarArticlesAsync(ct);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditArticle(Article model, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(model.Title))
+            ModelState.AddModelError(nameof(model.Title), "Give the article a title.");
+        if (string.IsNullOrWhiteSpace(model.Body))
+            ModelState.AddModelError(nameof(model.Body), "Write the article's text.");
+        // Measured as stored: browsers send each line break as two characters, saving keeps one.
+        else if (model.Body.Replace("\r\n", "\n").Trim().Length > AdminContentFacade.MaxArticleBodyLength)
+            ModelState.AddModelError(nameof(model.Body), $"Keep the text under {AdminContentFacade.MaxArticleBodyLength:N0} characters.");
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Pillars = await _admin.GetPillarArticlesAsync(ct);
+            return await RedisplayAsync(model, _admin.GetArticleAsync, ct);
+        }
+        return await SaveAndReturnAsync(ContentKind.Articles, () => _admin.SaveArticleAsync(model, ct), "Article saved.", ct);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteArticle(int id, CancellationToken ct)
+    {
+        await _admin.DeleteArticleAsync(id, ct);
+        await EvictPublicCacheAsync(ct);
+        Flash("Article deleted.");
+        return RedirectToList(ContentKind.Articles);
     }
 
     // ================= PROJECT MEDIA =================

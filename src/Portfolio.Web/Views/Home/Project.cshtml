@@ -80,12 +80,12 @@
                 else if (coverInGallery)
                 {
                     <button type="button" class="cs-cover-button" data-lightbox-open="@cover" aria-label="View the cover image full size">
-                        <img src="@cover" alt="@p.Title" decoding="async" fetchpriority="high" />
+                        <img src="@PublicSite.SizedImage(cover, 1600)" alt="@p.Title" decoding="async" fetchpriority="high" />
                     </button>
                 }
                 else
                 {
-                    <img src="@cover" alt="@p.Title" decoding="async" fetchpriority="high" />
+                    <img src="@PublicSite.SizedImage(cover, 1600)" alt="@p.Title" decoding="async" fetchpriority="high" />
                 }
             </figure>
             <dl class="cs-facts" data-enter="hero" style="--i:4">
@@ -147,7 +147,7 @@
                                 var alt = string.IsNullOrWhiteSpace(img.Caption) ? $"{p.Title} screenshot" : img.Caption;
                                 <figure data-enter="card">
                                     <button type="button" data-lightbox="@img.Url" data-alt="@alt" aria-label="View full size: @alt">
-                                        <img src="@img.Url" alt="@alt" loading="lazy" decoding="async" />
+                                        <img src="@PublicSite.SizedImage(img.Url, 1000)" alt="@alt" loading="lazy" decoding="async" />
                                         <span class="gallery-zoom" aria-hidden="true">⤢</span>
                                     </button>
                                     @if (!string.IsNullOrWhiteSpace(img.Caption)) { <figcaption>@img.Caption</figcaption> }
