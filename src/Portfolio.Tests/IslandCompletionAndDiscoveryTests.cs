@@ -39,8 +39,8 @@ public class IslandCompletionAndDiscoveryTests
 
         // Personal quote and engineer call-to-action
         Assert.Contains("If you took the time to explore this world, roast marshmallows by the campfire", IndexHtml);
-        Assert.Contains("— Shoaib Riaz", IndexHtml);
-        Assert.Contains("Looking for a senior / lead engineer who builds with this level of craft and passion?", IndexHtml);
+        Assert.Contains("id=\"completionAuthor\"", IndexHtml);
+        Assert.Contains("Looking for an engineer who builds with this level of craft and passion?", IndexHtml);
 
         // Action links
         Assert.Contains("href=\"/#contact\"", IndexHtml);
@@ -51,6 +51,19 @@ public class IslandCompletionAndDiscoveryTests
         Assert.Contains(".completion-modal", StyleCss);
         Assert.Contains(".completion-trophy", StyleCss);
         Assert.Contains(".completion-quote", StyleCss);
+    }
+
+    [Fact]
+    public void IslandSource_NamesNoRealPerson()
+    {
+        var world = Path.Combine(Root, "src", "Portfolio.World");
+        var files = Directory.GetFiles(Path.Combine(world, "src")).Append(Path.Combine(world, "index.html"));
+        foreach (var file in files)
+        {
+            // The save key keeps its old name: renaming it would lose visitors' progress.
+            var text = File.ReadAllText(file).Replace("shoaib-island.v1", "");
+            Assert.False(Regex.IsMatch(text, "shoaib|riaz", RegexOptions.IgnoreCase), $"{Path.GetFileName(file)} names the site owner; read it from /api/site instead.");
+        }
     }
 
     [Fact]

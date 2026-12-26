@@ -7,7 +7,7 @@ import { groundColor, heightAt, pathDistance } from './terrain.js';
 
 const $ = id => document.getElementById(id);
 
-/** The name people call you: skips initials such as "M." in "M. Shoaib Riaz". */
+/** The name people call you: skips initials such as "M." in "M. Alex Morgan". */
 export function firstNameOf(full) {
     return (full || '').split(/\s+/).find(p => p.length > 1 && !p.endsWith('.')) || 'Friend';
 }
@@ -365,10 +365,10 @@ export function createUI({ save, audio, coarse, profile }) {
         link('🏠 Website', '/');
         body.replaceChildren(
             p('Hello, and welcome.'),
-            p(`I’m ${firstName}. I made this little island as a place to slow down for a minute. There’s no score here and nowhere you have to be.`),
+            p(`${profile?.fullName ? `I’m ${firstName}. ` : ''}I made this little island as a place to slow down for a minute. There’s no score here and nowhere you have to be.`),
             p('Fish off the pier, sit by the fire, swing from the old tree on the hill, or just watch the sun go down. If you plant a flower, it’ll still be here when you come back.'),
             p('And if you’d like to say hello, my door is always open.'),
-            p(`— ${firstName}`, 'sig'),
+            ...(profile?.fullName ? [p(`— ${firstName}`, 'sig')] : []),
             links,
         );
         ui.closeAll();

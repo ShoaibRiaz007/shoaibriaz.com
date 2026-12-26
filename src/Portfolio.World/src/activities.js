@@ -53,6 +53,12 @@ export const ACTIVITIES = [
     { id: 'photo', title: 'Take a photo', hint: 'Press P for photo mode.' },
 ];
 
+/** Takes an activity out of the journal when this island doesn't have the place for it. */
+export function leaveOut(id) {
+    const i = ACTIVITIES.findIndex(a => a.id === id);
+    if (i >= 0) ACTIVITIES.splice(i, 1);
+}
+
 const isNight = h => h >= 18.6 || h < 5.4;
 
 export function createActivities(ctx) {

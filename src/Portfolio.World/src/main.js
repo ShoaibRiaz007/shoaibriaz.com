@@ -10,7 +10,7 @@ import { buildShowcase } from './showcase.js';
 import { buildVegetation, WIND } from './vegetation.js';
 import { createLife } from './life.js';
 import { createInput, createPlayer, createRig } from './player.js';
-import { createActivities } from './activities.js';
+import { createActivities, leaveOut } from './activities.js';
 import { createTreasureHunt } from './treasure.js';
 import { createCottage } from './cottage.js';
 import { createBeachBall } from './beachball.js';
@@ -43,7 +43,7 @@ async function boot() {
     progress(0.05);
 
     // Dynamic API integration: live projects, career milestones, and profile data from ASP.NET Core endpoints.
-    // Falls back gracefully to high-fidelity seed data if offline or unreachable.
+    // When the API is unreachable the island still runs, without the owner's name and work.
     const site = await loadSiteData();
     const profile = site?.profile ?? null;
     if (profile?.fullName) {
@@ -51,6 +51,7 @@ async function boot() {
         $('titleName').textContent = `${first}’s Island`;
         $('brandName').textContent = profile.fullName;
         document.title = `${first}’s Island — ${profile.fullName}`;
+        $('completionAuthor').textContent = `— ${profile.fullName}`;
     }
 
     // ---- Renderer and quality ----
@@ -73,7 +74,9 @@ async function boot() {
     await nextFrame();
     const colliders = [], clear = [];
     const showcase = buildShowcase(scene, { site, colliders, clear });     // first, so paths and plants keep clear of it
-    const props = buildProps(scene, { colliders, clear });
+    if (!showcase.career.length) leaveOut('career');       // nothing to visit, so it can't hold up the journal
+    if (!showcase.gallery.length) leaveOut('gallery');
+    const props = buildProps(scene, { colliders, clear, hasGallery: showcase.gallery.length > 0 });
     progress(0.5);
     await nextFrame();
     const canopies = props.canopies;
@@ -128,7 +131,7 @@ async function boot() {
     const clock = { t: 0 };
     let actionPressed = false;
     const treasure = createTreasureHunt(scene, { player, audio, ui, save });
-    const cottage = createCottage(scene, { player, rig, audio, ui, save, colliders, anchors: props.anchors });
+    const cottage = createCottage(scene, { player, rig, audio, ui, save, colliders, anchors: props.anchors, site });
     const beachBall = createBeachBall(scene, { player, audio, ui, save, life, water, anchors: props.anchors });
     const ctx = {
         scene, player, rig, life, audio, ui, anchors: props.anchors, showcase, save, water, time, env, t: 0,

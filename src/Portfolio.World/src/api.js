@@ -1,12 +1,10 @@
-// Dynamic API client for Portfolio.World.
-// Fetches live projects, career milestones, and project case studies from ASP.NET Core endpoints.
-// Includes resilient fallback to high-fidelity seed data if offline or unreachable.
-import { FALLBACK_SITE } from './seed.js';
+// Loads the site owner's content from the ASP.NET Core API. When the API can't be reached the island still runs, with
+// the owner's name and work left out: nothing about a real person is written into this code.
+
+const NO_SITE = { profile: null, experience: [], projects: [], skills: [] };
 
 const cache = {
     site: null,
-    projects: null,
-    experience: null,
     details: new Map(),
 };
 
@@ -28,15 +26,15 @@ async function fetchJson(url, timeoutMs = 3500) {
 }
 
 /**
- * Loads full site data (profile, experience, projects) from /api/site.
- * Falls back to /api/projects + /api/experience, or embedded high-fidelity seed data if offline.
+ * Loads the profile, experience, skills and projects from /api/site, or piece by piece if that fails.
+ * Whatever can't be loaded comes back empty.
  */
 export async function loadSiteData() {
     if (cache.site) return cache.site;
 
     // 1. Primary: aggregated /api/site endpoint
-    const site = await fetchJson('/api/site');
-    if (site && (site.projects?.length || site.experience?.length)) {
+    const site = await fetchJson('/api/site', 30000);     // a server that just woke up can take many seconds; no connection fails at once
+    if (site) {
         cache.site = site;
         return site;
     }
@@ -48,49 +46,24 @@ export async function loadSiteData() {
         fetchJson('/api/profile'),
     ]);
 
-    if (projects || experience || profile) {
-        cache.site = {
-            profile: profile ?? FALLBACK_SITE.profile,
-            experience: experience ?? FALLBACK_SITE.experience,
-            projects: projects ?? FALLBACK_SITE.projects,
-        };
-        return cache.site;
-    }
-
-    // 3. Fallback: offline / standalone seed data
-    cache.site = FALLBACK_SITE;
+    cache.site = {
+        ...NO_SITE,
+        profile: profile ?? NO_SITE.profile,
+        experience: experience ?? NO_SITE.experience,
+        projects: projects ?? NO_SITE.projects,
+    };
     return cache.site;
 }
 
 /**
  * Loads detailed case study for a project exhibit from /api/projects/{slug}.
- * Returns full Description, Challenge, Solution, Outcome, MyRole, Highlights, and Media.
+ * Returns null when it can't be loaded: the panel then shows only the summary it already has.
  */
 export async function fetchProjectDetail(slug) {
     if (!slug) return null;
     if (cache.details.has(slug)) return cache.details.get(slug);
 
     const detail = await fetchJson(`/api/projects/${encodeURIComponent(slug)}`);
-    if (detail) {
-        cache.details.set(slug, detail);
-        return detail;
-    }
-
-    // Return structured fallback based on the project's base info if available
-    const site = cache.site || FALLBACK_SITE;
-    const base = site.projects?.find(p => p.slug === slug);
-    if (!base) return null;
-
-    const fallbackDetail = {
-        project: base,
-        description: [base.summary, base.description || base.summary].filter(Boolean),
-        challenge: base.challenge ? [base.challenge] : ['High-performance real-time synchronization and robust client-server architecture.'],
-        solution: base.solution ? [base.solution] : ['Engineered modular systems with clean architecture, strict telemetry, and zero-downtime deployment pipelines.'],
-        outcome: base.outcome ? [base.outcome] : [`Shipped to production on schedule with ${base.metric || 'positive user feedback'}.`],
-        myRole: base.myRole || 'Senior Software Engineer / Team Lead',
-        highlights: base.techStack?.length ? [`Built with ${base.techStack.join(', ')}.`] : [],
-        media: base.imageUrl ? [{ type: 'image', url: base.imageUrl, caption: base.title }] : []
-    };
-    cache.details.set(slug, fallbackDetail);
-    return fallbackDetail;
+    if (detail) cache.details.set(slug, detail);
+    return detail;
 }

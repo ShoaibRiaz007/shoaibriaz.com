@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { box, mat } from './builders.js';
 import { addSurface, groundAt } from './terrain.js';
 import { setPose, SIT_DROP } from './character.js';
+import { topProjects } from './showcase.js';
 
 const cyl = (rt, rb, h, seg, color, opts) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, opts));
@@ -210,7 +211,7 @@ function createRadioAudio(save) {
     };
 }
 
-export function createCottage(scene, { player, rig, audio, ui, save, colliders, anchors }) {
+export function createCottage(scene, { player, rig, audio, ui, save, colliders, anchors, site }) {
     const avatar = player.avatar;
     const radio = createRadioAudio(save);
 
@@ -710,7 +711,7 @@ export function createCottage(scene, { player, rig, audio, ui, save, colliders, 
             title: 'Vinyl Music Player',
             build(el, h) {
                 const tracks = [
-                    { id: 'lofi', icon: '☕', name: "Shoaib's Lo-Fi Beats", desc: 'Mellow chords, vinyl crackle & coding flow.' },
+                    { id: 'lofi', icon: '☕', name: 'Cottage Lo-Fi Beats', desc: 'Mellow chords, vinyl crackle & coding flow.' },
                     { id: 'acoustic', icon: '🎸', name: 'Island Acoustic Sunset', desc: 'Warm fingerstyle acoustic guitar melodies.' },
                     { id: 'rain', icon: '🌧️', name: 'Midnight Rain & Keys', desc: 'Gentle piano notes over distant sea rain.' },
                     { id: 'chiptune', icon: '👾', name: '8-Bit Chiptune Island', desc: 'Nostalgic NES-style square-wave arpeggios.' },
@@ -755,7 +756,7 @@ export function createCottage(scene, { player, rig, audio, ui, save, colliders, 
     function openTerminalModal() {
         audio.play('click');
         ui.info({
-            kicker: 'SHOAIB-OS v4.2 [640K RAM]',
+            kicker: 'ISLAND-OS v4.2 [640K RAM]',
             title: 'Retro CRT Computer Terminal',
             build(el, h) {
                 const termBox = h('div', { class: 'crt-terminal' });
@@ -772,7 +773,7 @@ export function createCottage(scene, { player, rig, audio, ui, save, colliders, 
 
                 output.innerHTML = [
                     '========================================',
-                    '  SHOAIB RIAZ ARCHITECTURE TERMINAL v4.2',
+                    '  COTTAGE TERMINAL v4.2',
                     '  Connected to Cottage Mainframe [ONLINE]',
                     '========================================',
                     'Type <b style="color:#52e196">help</b> for commands or <b style="color:#f6c344">snake</b> to play!',
@@ -888,6 +889,7 @@ export function createCottage(scene, { player, rig, audio, ui, save, colliders, 
                     }, 160);
                 };
 
+                const noSignal = 'No answer from the website. Try again later.';
                 const executeCmd = (cmd) => {
                     const c = cmd.trim().toLowerCase();
                     print(`C:\\> ${escapeHtml(cmd)}`, '#fff');
@@ -895,26 +897,30 @@ export function createCottage(scene, { player, rig, audio, ui, save, colliders, 
 
                     if (c === 'help') {
                         print('Available Commands:');
-                        print('  <b>about</b>    - Engineering background & bio');
+                        print('  <b>about</b>    - Who lives here');
                         print('  <b>skills</b>   - Technical expertise');
-                        print('  <b>projects</b> - Featured system designs');
+                        print('  <b>projects</b> - Featured work');
                         print('  <b>snake</b>    - Play Retro Snake ASCII arcade');
                         print('  <b>stats</b>    - Island exploration telemetry');
                         print('  <b>matrix</b>   - Digital rain mode');
                         print('  <b>clear</b>    - Clear screen');
                         print('  <b>exit</b>     - Leave terminal');
                     } else if (c === 'about') {
-                        print('Shoaib Riaz — Senior Software Engineer & Solutions Architect.');
-                        print('12+ years designing distributed systems, cloud microservices, and interactive Web3D.');
+                        const who = site?.profile;
+                        if (!who?.fullName) return print(noSignal);
+                        print(escapeHtml([who.fullName, who.headline].filter(Boolean).join(' — ')));
+                        if (who.yearsExperience) print(`${escapeHtml(who.yearsExperience)} years of experience.`);
+                        if (who.tagline) print(escapeHtml(who.tagline));
                     } else if (c === 'skills') {
-                        print('• Backend: .NET 10, C#, ASP.NET Core, EF Core, Microservices');
-                        print('• Architecture: Clean Architecture, DDD, Event-Driven, CQRS');
-                        print('• Web & 3D: Three.js, TypeScript, WebGL, Shader programming');
-                        print('• Cloud: Azure, Docker, Kubernetes, CI/CD, Redis, SQL Server');
+                        const groups = new Map();
+                        for (const { name, category } of site?.skills ?? []) groups.set(category, [...(groups.get(category) ?? []), name]);
+                        if (!groups.size) return print(noSignal);
+                        for (const [category, names] of groups) print(`• ${escapeHtml(category || 'Other')}: ${escapeHtml(names.join(', '))}`);
                     } else if (c === 'projects') {
-                        print('• <b>Portfolio.World</b> - Procedural 3D Island Engine');
-                        print('• <b>Clean Architecture Harness</b> - Enterprise Domain Templates');
-                        print('• Check the Island Gallery plaza for interactive 3D project plaques!');
+                        const projects = topProjects(site?.projects);
+                        if (!projects.length) return print(noSignal);
+                        for (const p of projects) print(`• <b>${escapeHtml(p.title)}</b>${p.metric ? ` - ${escapeHtml(p.metric)}` : ''}`);
+                        print('• Visit the gallery plaza to read more about them.');
                     } else if (c === 'stats') {
                         print(`• Island Visits: ${save.journal.visits}`);
                         print(`• Flowers Planted: ${save.journal.planted}`);

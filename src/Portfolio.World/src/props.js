@@ -18,7 +18,7 @@ const put = (obj, x, y, z, rx = 0, ry = 0, rz = 0) => { obj.position.set(x, y, z
 /** Rotates a local (x, z) offset by a yaw, matching Object3D.rotation.y. */
 const rotXZ = (x, z, yaw) => ({ x: x * Math.cos(yaw) + z * Math.sin(yaw), z: -x * Math.sin(yaw) + z * Math.cos(yaw) });
 
-export function buildProps(scene, { colliders, clear }) {
+export function buildProps(scene, { colliders, clear, hasGallery }) {
     const night = [];       // { material, day, night } emissive ramps
     const glows = [];       // { sprite, size } faded in after dusk
     const animated = [];    // (dt, t, env) => void
@@ -158,7 +158,7 @@ export function buildProps(scene, { colliders, clear }) {
         const dest = [
             { label: 'Pier & Boat', icon: '⚓', target: PLACES.pier, color: '#38bdf8' },
             { label: 'Campfire', icon: '🔥', target: PLACES.campfire, color: '#fb923c' },
-            { label: 'Project Gallery', icon: '🎨', target: PLACES.gallery, color: '#4ade80' },
+            ...(hasGallery ? [{ label: 'Project Gallery', icon: '🎨', target: PLACES.gallery, color: '#4ade80' }] : []),
             { label: 'The Windmill', icon: '🌾', target: PLACES.windmill, color: '#facc15' },
             { label: 'Lookout Trail', icon: '🧭', target: PLACES.hill, color: '#c084fc' },
             { label: 'The Lighthouse', icon: '🗼', target: PLACES.lighthouse, color: '#818cf8' },

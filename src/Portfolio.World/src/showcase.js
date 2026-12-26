@@ -173,7 +173,7 @@ export function buildShowcase(scene, { site, colliders, clear }) {
             plaza.add(put(st, Math.cos(a) * 9.6, 0.05, Math.sin(a) * 9.6, 0, -a + Math.PI / 2, 0));
         }
         // Entrance sign facing the path in from the west.
-        const tex = textTexture(['Selected work', 'Five projects I’m proud of', 'Walk up to an exhibit to read more'], { width: 512, height: 256, bg: '#f6ecd6', fg: '#3a2a1c', accent: '#3d8fb8' });
+        const tex = textTexture(['Selected work', 'Projects I’m proud of', 'Walk up to an exhibit to read more'], { width: 512, height: 256, bg: '#f6ecd6', fg: '#3a2a1c', accent: '#3d8fb8' });
         const sign = new THREE.Group();
         sign.add(put(box(0.16, 2.3, 0.16, WOOD), -1, 1.15, 0), put(box(0.16, 2.3, 0.16, WOOD), 1, 1.15, 0));
         sign.add(put(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })), 0, 1.8, 0.09));

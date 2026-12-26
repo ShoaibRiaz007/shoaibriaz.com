@@ -43,7 +43,7 @@ public static class ArticleSeedData
 
             ## The 3D island
 
-            The island at `/world` reads your profile and projects, but some of its signs and jokes are written into the code by the person who made it. Look in `src/Portfolio.World` to change them.
+            The island at `/world` shows your name, experience, skills and projects from the admin. Everything else there, such as the fish and the buried treasure, is code in `src/Portfolio.World`.
             """",
     };
 

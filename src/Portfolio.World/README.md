@@ -35,7 +35,8 @@ npm run build   # writes ../Portfolio.Web/wwwroot/world (git-ignored; Docker and
 ## Notes
 
 - `/api/site` supplies the profile (name for the title, contact links in the mailbox letter), the experience for
-  the Career Trail and the projects for the Gallery. The island runs without the API; the trail and gallery are
+  the Career Trail, the projects for the Gallery and the skills for the cottage terminal. No personal details are
+  written into the code. The island runs without the API; the trail, the gallery and their journal entries are
   then left out.
 - The only other request is the visit report to `/api/t` (see `telemetry.js`).
 - Quality is automatic (drops a level if the first seconds run under ~42 fps) and can be set in Time & settings.
