@@ -296,8 +296,8 @@ public class NotFoundRouteTests
     }
 
     [Fact]
-    public void SeedContent_Bio_UsesWwwCanonicalOrigin()
-        => Assert.Equal("https://www.shoaibriaz.com", Portfolio.Infrastructure.Persistence.SeedContent.Bio().Website);
+    public void SeedContent_Bio_NamesNoOfficialAddress()
+        => Assert.Empty(Portfolio.Infrastructure.Persistence.SeedContent.Bio().Website);
 
     [Theory]
     [InlineData("?v=abc123", true)]

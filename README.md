@@ -13,8 +13,8 @@ privacy policy and an interactive 3D tour of the portfolio.
   testimonials and the privacy policy; reorder and hide items; guided project editor with multi-file uploads, cover
   selection and captions.
 - **Articles** (`/Admin/List/articles`): written in light markup (headings, lists, code, images, links) with a preview,
-  hidden drafts and optional grouping under a main guide. `ArticleSeedData` fills an empty table once; after that the
-  admin owns them.
+  hidden drafts and optional grouping under a main guide. A new database starts with a few
+  sample ones; after that the admin owns them.
 - **Backup** (`/Admin/Backup`): downloads all content as one JSON file. Sign-in accounts, statistics and uploaded files
   are not in it, and there is no import yet.
 - **Activity** (`/Admin/Activity`): anonymous, cookie-free page-view statistics, views per project, and the sign-in
@@ -72,7 +72,8 @@ dotnet run
 ```
 
 The site listens on `http://localhost:8080` (or `PORT`). Migrations and seed content are applied automatically at
-startup. Sign in at `/Account/Login` with username `admin` (or `Admin:Username`).
+startup: a new database gets sample content for a made-up developer (`SeedContent`, `ArticleSeedData`), and one that
+already has content is never filled again. Sign in at `/Account/Login` with username `admin` (or `Admin:Username`).
 
 ## Configuration
 

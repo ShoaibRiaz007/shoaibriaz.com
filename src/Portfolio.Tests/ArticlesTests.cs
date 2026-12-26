@@ -89,12 +89,6 @@ public class ArticlesTests
         Assert.All(linked, slug => Assert.Contains(all, a => a.Slug == slug && a.IsPublished));
     }
 
-    /// <summary>The migration adds to live databases exactly what a new database is seeded with.</summary>
-    [Fact]
-    public void HostingArticle_EndsWithTheSameSectionInBothPlaces()
-        => Assert.EndsWith("\n\n" + Infrastructure.Persistence.Migrations.LinkRepositoryInHostingArticle.Section.ReplaceLineEndings("\n"),
-            ArticleSeedData.All().Single(a => a.Slug == "aspnet-core-free-hosting-render-neon").Body.ReplaceLineEndings("\n"));
-
     [Fact]
     public void Seed_CodeBlocks_HaveNoStrayIndentation()
     {
@@ -147,9 +141,9 @@ public class ArticlesTests
     public async Task Article_PrefersItsTopic_AndTruncatesTheDescription()
     {
         Seed();
-        var model = Model<ArticleDetailViewModel>(await Public().Article(ArticleSeedData.ClusterIpc.Slug.ToUpperInvariant(), default));
+        var model = Model<ArticleDetailViewModel>(await Public().Article(ArticleSeedData.Writing.Slug.ToUpperInvariant(), default));
         Assert.Equal(ArticleSeedData.PillarSlug, model.PillarArticle!.Slug);
-        Assert.Equal(new[] { ArticleSeedData.ClusterUnity.Slug, ArticleSeedData.ClusterOffice.Slug },
+        Assert.Equal(new[] { ArticleSeedData.AddingProjects.Slug, ArticleSeedData.GoingLive.Slug },
             model.RelatedArticles.Take(2).Select(a => a.Slug));
         Assert.DoesNotContain(model.RelatedArticles, a => a.IsPillar || a.Slug == model.Article.Slug);
         Assert.InRange(model.Meta.Description.Length, 1, PublicSite.DescriptionMax);
@@ -159,7 +153,7 @@ public class ArticlesTests
     public async Task StandaloneArticle_HasNoPillar()
     {
         Seed();
-        Assert.Null(Model<ArticleDetailViewModel>(await Public().Article(ArticleSeedData.Island.Slug, default)).PillarArticle);
+        Assert.Null(Model<ArticleDetailViewModel>(await Public().Article(ArticleSeedData.Standalone.Slug, default)).PillarArticle);
     }
 
     [Fact]
@@ -172,7 +166,7 @@ public class ArticlesTests
         Assert.Equal(404, c.Response.StatusCode);
         var sitemap = Assert.IsType<ContentResult>(await Public().Sitemap(default)).Content!;
         Assert.DoesNotContain(hidden, sitemap);
-        Assert.Contains($"/article/{ArticleSeedData.Island.Slug}<", sitemap);
+        Assert.Contains($"/article/{ArticleSeedData.Standalone.Slug}<", sitemap);
     }
 
     // ---- Admin ----

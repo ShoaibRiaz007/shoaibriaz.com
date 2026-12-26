@@ -99,6 +99,19 @@ public class PreviewAndBackupTests
         Assert.Equal("https://x.dev/preview/article/a.png", nodes["TechArticle"].GetProperty("image").GetString());
     }
 
+    /// <summary>A copy of this site must not start out as the owner.</summary>
+    [Fact]
+    public void SampleContent_NamesNobodyReal()
+    {
+        var all = JsonSerializer.Serialize(new object[]
+        {
+            SeedContent.Bio(), SeedContent.Experiences(), SeedContent.Educations(), SeedContent.Certifications(), SeedContent.Skills(),
+            SeedContent.Services(), SeedContent.Testimonials(), SeedContent.Projects(), ArticleSeedData.All(),
+        });
+        Assert.All(new[] { "shoaib", "riaz", "lucen", "lahore", "gmail", "linkedin.com" }, n => Assert.DoesNotContain(n, all, StringComparison.OrdinalIgnoreCase));
+        Assert.All(SeedContent.Testimonials(), t => Assert.False(t.IsPublished));
+    }
+
     // ---- Backup ----
 
     [Fact]

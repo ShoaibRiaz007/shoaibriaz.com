@@ -62,6 +62,9 @@ public class DataSeeder : IDataSeeder
     {
         await _db.Database.MigrateAsync(ct);
 
+        // The first run creates the admin account and the profile, so a database without either is new.
+        var isNew = !await _db.AdminUsers.AnyAsync(ct) && !await _db.Bios.AnyAsync(ct);
+
         // ---- Admin account ----
         if (!await _db.AdminUsers.AnyAsync(ct))
         {
@@ -82,55 +85,25 @@ public class DataSeeder : IDataSeeder
         foreach (var u in await _db.AdminUsers.Where(u => u.SecurityStamp == "").ToListAsync(ct))
             u.SecurityStamp = Guid.NewGuid().ToString("N");
 
-        // Fresh databases only: each table is seeded when empty, so admin edits are never overwritten.
-        // Existing databases get new content through scripts/, not here.
-        if (!await _db.Bios.AnyAsync(ct)) _db.Bios.Add(SeedContent.Bio());
-        if (!await _db.Services.AnyAsync(ct)) _db.Services.AddRange(SeedContent.Services());
-        if (!await _db.Experiences.AnyAsync(ct)) _db.Experiences.AddRange(SeedContent.Experiences());
-        if (!await _db.Educations.AnyAsync(ct)) _db.Educations.AddRange(SeedContent.Educations());
-        if (!await _db.Certifications.AnyAsync(ct)) _db.Certifications.AddRange(SeedContent.Certifications());
-        if (!await _db.Skills.AnyAsync(ct)) _db.Skills.AddRange(SeedContent.Skills());
-        if (!await _db.Articles.AnyAsync(ct)) _db.Articles.AddRange(ArticleSeedData.All());
-
-        if (!await _db.Projects.AnyAsync(ct))
+        // Sample content for new databases only, decided once: an owner who empties one list later must not find the
+        // sample's rows in it after a restart.
+        if (isNew)
         {
+            _db.Bios.Add(SeedContent.Bio());
+            _db.Services.AddRange(SeedContent.Services());
+            _db.Experiences.AddRange(SeedContent.Experiences());
+            _db.Educations.AddRange(SeedContent.Educations());
+            _db.Certifications.AddRange(SeedContent.Certifications());
+            _db.Skills.AddRange(SeedContent.Skills());
             _db.Projects.AddRange(SeedContent.Projects());
-
-            // InvoGames titles: the curated few are public, the rest are seeded hidden (kept for the record).
-            var hiddenOrder = SeedContent.GamesSortStart + SeedContent.CuratedGameSlugs.Count;
-            foreach (var game in ProjectSeedData.InvoGamesProjects())
-            {
-                var curated = SeedContent.CuratedGameSlugs.ToList().IndexOf(game.Slug);
-                game.IsFeatured = false;
-                game.IsPublished = curated >= 0;
-                game.SortOrder = curated >= 0 ? SeedContent.GamesSortStart + curated : hiddenOrder++;
-                _db.Projects.Add(game);
-            }
-        }
-
-        if (!await _db.Testimonials.AnyAsync(ct))
-        {
-            _db.Testimonials.Add(new Testimonial
-            {
-                Author = "Abel Chocano Gómez",
-                AuthorTitle = "Co-Founder at Gamersfy / Winnder.com",
-                SortOrder = 1,
-                Quote =
-                    "Working with Shoaib on WINNDER projects has been a very positive experience. He has proven to be a highly skilled professional, " +
-                    "with a strong ability to understand product needs and translate them accurately into each project. He is very reliable when it comes to " +
-                    "meeting deadlines and has a great ability to interpret what the client is looking for and bring it to life effectively in every delivery. " +
-                    "Without a doubt, a well-rounded professional who adds value from day one and truly a pleasure to work with."
-            });
+            _db.Testimonials.AddRange(SeedContent.Testimonials());
+            _db.Articles.AddRange(ArticleSeedData.All());
         }
 
         await _db.SaveChangesAsync(ct);
 
-        // Replace the old placeholder contact email on databases seeded before it was fixed.
-        foreach (var bio in await _db.Bios.Where(b => b.Email == "shoaib.riaz@example.com").ToListAsync(ct))
-            bio.Email = "riazshoaib17@gmail.com";
-
-        // Backfill slugs on rows created before slugs existed. Projects are seeded only into an empty table
-        // (above), so a project the admin deletes stays deleted.
+        // Backfill slugs on rows created before slugs existed. Nothing is seeded again after the first run,
+        // so a project the admin deletes stays deleted.
         foreach (var p in await _db.Projects.Where(p => p.Slug.Trim() == "").ToListAsync(ct))
             p.Slug = SlugGenerator.Generate(p.Title);
 
