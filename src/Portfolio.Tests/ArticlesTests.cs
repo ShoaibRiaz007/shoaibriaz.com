@@ -89,6 +89,12 @@ public class ArticlesTests
         Assert.All(linked, slug => Assert.Contains(all, a => a.Slug == slug && a.IsPublished));
     }
 
+    /// <summary>The migration adds to live databases exactly what a new database is seeded with.</summary>
+    [Fact]
+    public void HostingArticle_EndsWithTheSameSectionInBothPlaces()
+        => Assert.EndsWith("\n\n" + Infrastructure.Persistence.Migrations.LinkRepositoryInHostingArticle.Section.ReplaceLineEndings("\n"),
+            ArticleSeedData.All().Single(a => a.Slug == "aspnet-core-free-hosting-render-neon").Body.ReplaceLineEndings("\n"));
+
     [Fact]
     public void Seed_CodeBlocks_HaveNoStrayIndentation()
     {

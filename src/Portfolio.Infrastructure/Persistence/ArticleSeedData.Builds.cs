@@ -403,6 +403,18 @@ public static partial class ArticleSeedData
             Money: nothing beyond the domain. Attention: a little. GitHub pauses schedules after 60 days without repository activity, and free plans change.
 
             For a client's product I would pay for an always-on instance and delete the keep-alive workflow. For a personal site, these limits pushed me toward caching, a cheap health check and storage outside the server, which are good habits on any plan.
+
+            ## Build your own
+
+            The whole site is open source under the MIT license: [ShoaibRiaz007/shoaibriaz.com on GitHub](https://github.com/ShoaibRiaz007/shoaibriaz.com). You can fork it and run your own copy on the same free plans:
+
+            1. Fork the repository, and create a free PostgreSQL database at Neon.
+            2. Create a web service on Render from your fork. The repository has the `Dockerfile` and `render.yaml` it needs.
+            3. Set `DATABASE_URL` and `Admin__Password` in Render. The app creates its tables on the first start.
+            4. Add the three Cloudinary settings if you want uploads to survive a deploy.
+            5. In your fork, set the repository variable `SITE_URL` to your own address and enable the **Keep alive** workflow under Actions.
+
+            A new database starts with my profile, projects and articles, so you can see how everything fits together. Replace them with your own in the admin before you share the link. The [README](https://github.com/ShoaibRiaz007/shoaibriaz.com#readme) covers running it locally and every setting.
             """",
     };
 
