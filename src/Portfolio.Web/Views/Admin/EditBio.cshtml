@@ -96,6 +96,25 @@
 
     <section class="form-section">
         <div class="form-section-head">
+            <h2>Search results</h2>
+            <p>How the home page appears in Google. Leave a field empty to have it written from the details above.</p>
+        </div>
+        <div class="form-grid">
+            <div class="field span-2">
+                <label asp-for="SearchTitle" class="form-label">Search title</label>
+                <input asp-for="SearchTitle" class="form-control" maxlength="100" placeholder="Your name – what you do and where" aria-describedby="SearchTitle-help" />
+                <div class="field-meta"><span class="field-help" id="SearchTitle-help">Google cuts it off after about 60 characters.</span></div>
+            </div>
+            <div class="field span-2">
+                <label asp-for="SearchDescription" class="form-label">Search description</label>
+                <textarea asp-for="SearchDescription" class="form-control" rows="2" maxlength="300" aria-describedby="SearchDescription-help"></textarea>
+                <div class="field-meta"><span class="field-help" id="SearchDescription-help">One or two sentences, up to about 155 characters.</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="form-section">
+        <div class="form-section-head">
             <h2>File links</h2>
             <p>Filled in automatically when you upload below. Edit only to point at a file hosted elsewhere.</p>
         </div>

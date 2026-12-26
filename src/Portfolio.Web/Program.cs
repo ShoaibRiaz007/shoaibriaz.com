@@ -50,6 +50,8 @@ builder.Services.AddControllersWithViews(options =>
     options.ModelBinderProviders.Insert(0, new Portfolio.ModelBinding.MonthDateOnlyModelBinderProvider());
 });
 builder.Services.AddHostedService<MigrateAndSeedHostedService>();
+builder.Services.AddSingleton<Portfolio.Caching.CacheWarmer>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Portfolio.Caching.CacheWarmer>());
 
 // ---- Cookie-free visitor analytics + admin login log (POST /api/t, /Admin/Activity) ----
 builder.Services.AddTelemetryInfrastructure();
@@ -149,7 +151,10 @@ builder.Services.AddRateLimiter(options =>
 // Public pages are read-heavy and change only on admin edits; admin POSTs evict the "content" tag.
 builder.Services.AddOutputCache(options =>
 {
-    options.AddPolicy("public-content", b => b.Expire(TimeSpan.FromMinutes(10)).Tag("content"));
+    options.AddPolicy("public-content", b => b
+        .Expire(Portfolio.Caching.CacheWarmer.PageLifetime).Tag("content")
+        // The only query a page reads. Links with ?utm_source=… or ?fbclid=… share the prepared page.
+        .SetVaryByQuery("area"));
     // Drawn per request otherwise, so a query string can't ask for a fresh drawing.
     options.AddPolicy("preview-image", b => b.Expire(TimeSpan.FromDays(1)).Tag("content").SetVaryByQuery([]));
 });

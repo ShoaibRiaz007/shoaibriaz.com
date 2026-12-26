@@ -56,6 +56,8 @@ public class AppDbContext : DbContext
             b.Property(x => x.Website).HasMaxLength(500);
             b.Property(x => x.ResumeUrl).HasMaxLength(500);
             b.Property(x => x.ProfileImageUrl).HasMaxLength(500);
+            b.Property(x => x.SearchTitle).HasMaxLength(100);
+            b.Property(x => x.SearchDescription).HasMaxLength(300);
         });
 
         modelBuilder.Entity<Project>(p =>

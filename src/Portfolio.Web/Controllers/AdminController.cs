@@ -23,18 +23,20 @@ public class AdminController : Controller
     private readonly IAdminContentFacade _admin;
     private readonly IOutputCacheStore _cache;
     private readonly NotFoundCache _notFound;
+    private readonly CacheWarmer? _warmer;
 
-    public AdminController(IAdminContentFacade admin, IOutputCacheStore cache, NotFoundCache notFound)
+    public AdminController(IAdminContentFacade admin, IOutputCacheStore cache, NotFoundCache notFound, CacheWarmer? warmer = null)
     {
-        _admin = admin; _cache = cache; _notFound = notFound;
+        _admin = admin; _cache = cache; _notFound = notFound; _warmer = warmer;
     }
 
     /// <summary>Public pages are output-cached and the 404 page's data is cached separately; every content
     /// mutation evicts both.</summary>
-    private ValueTask EvictPublicCacheAsync(CancellationToken ct)
+    private async ValueTask EvictPublicCacheAsync(CancellationToken ct)
     {
         _notFound.Invalidate();
-        return _cache.EvictByTagAsync("content", ct);
+        await _cache.EvictByTagAsync("content", ct);
+        _warmer?.ContentChanged();
     }
 
     /// <summary>HttpContext.Items key under which an action shares the snapshot it already loaded with the
@@ -481,6 +483,40 @@ public class AdminController : Controller
         var content = await backup.ReadAsync(ct);
         return File(JsonSerializer.SerializeToUtf8Bytes(content, BackupJson), "application/json",
             $"portfolio-backup-{content.CreatedAt:yyyy-MM-dd-HHmm}.json");
+    }
+
+    private const long MaxBackupBytes = 20L * 1024 * 1024;
+
+    /// <summary>Replaces all content with a downloaded backup. A file that can't be used changes nothing.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxBackupBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxBackupBytes)]
+    public async Task<IActionResult> Restore(IFormFile? file, [FromServices] IContentBackup backup, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+        {
+            Flash("No file selected.", success: false);
+            return RedirectToAction(nameof(Index));
+        }
+
+        ContentBackup? content;
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            content = await JsonSerializer.DeserializeAsync<ContentBackup>(stream, cancellationToken: ct);
+        }
+        catch (JsonException) { content = null; }
+
+        var problem = content is null ? "This isn't a backup file from this site." : await backup.RestoreAsync(content, ct);
+        if (problem is not null)
+        {
+            Flash($"{problem} Nothing was changed.", success: false);
+            return RedirectToAction(nameof(Index));
+        }
+        await EvictPublicCacheAsync(ct);
+        Flash($"Restored the backup from {content!.CreatedAt:d MMM yyyy}: {content.Projects.Count} projects and {content.Articles.Count} articles.");
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]

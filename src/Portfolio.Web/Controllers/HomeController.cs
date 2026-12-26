@@ -50,8 +50,9 @@ public class HomeController : Controller
             TotalProjects = data.TotalProjects,
             Person = PersonFacts.From(data.Experiences, data.Skills, data.Educations),
             Meta = new PageMeta(
-                string.IsNullOrWhiteSpace(data.Bio.Headline) ? name : $"{name} — {data.Bio.Headline}",
-                PublicSite.Describe(data.Bio),
+                !string.IsNullOrWhiteSpace(data.Bio.SearchTitle) ? data.Bio.SearchTitle
+                    : string.IsNullOrWhiteSpace(data.Bio.Headline) ? name : $"{name} — {data.Bio.Headline}",
+                string.IsNullOrWhiteSpace(data.Bio.SearchDescription) ? PublicSite.Describe(data.Bio) : data.Bio.SearchDescription,
                 "/", Type: "profile"),
         });
     }

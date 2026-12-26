@@ -143,6 +143,123 @@ public class PreviewAndBackupTests
         Assert.Equal("Shoaib", Assert.Single(read.Bios).FullName);
     }
 
+    private static async Task<(SqliteConnection, AppDbContext)> OpenDbAsync()
+    {
+        var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        return (connection, db);
+    }
+
+    private static ContentBackup Example(IReadOnlyList<Project>? projects = null, IReadOnlyList<ProjectMedia>? media = null, IReadOnlyList<Bio>? bios = null) => new(
+        DateTime.UtcNow, bios ?? [new Bio { Id = 4, FullName = "Restored", Website = "javascript:alert(1)" }],
+        projects ?? [new Project { Id = 9, Slug = "old", Title = "Old", ProjectUrl = "https://example.com", IsPublished = false }],
+        media ?? [new ProjectMedia { Id = 3, ProjectId = 9, Url = "/u.png" }], [], [], [], [], [], [], [],
+        [new SitePage { Id = 1, Slug = "privacy", UpdatedAt = DateTime.UtcNow }]);
+
+    [Fact]
+    public async Task Restore_ReplacesContent_AndKeepsAccounts()
+    {
+        var (connection, db) = await OpenDbAsync();
+        await using var _ = connection; await using var __ = db;
+        db.AdminUsers.Add(new AdminUser { Username = "owner" });
+        db.Bios.Add(new Bio { FullName = "Current" });
+        db.Projects.Add(new Project { Slug = "new", Title = "New" });
+        db.Skills.Add(new Skill { Name = "Gone after restore" });
+        await db.SaveChangesAsync();
+
+        // Through the file, as the admin does it.
+        var json = JsonSerializer.Deserialize<ContentBackup>(JsonSerializer.Serialize(Example()))!;
+        Assert.Null(await new EfContentBackup(db).RestoreAsync(json));
+
+        var bio = Assert.Single(await db.Bios.AsNoTracking().ToListAsync());
+        Assert.Equal(("Restored", ""), (bio.FullName, bio.Website));       // the script address is dropped
+        var project = Assert.Single(await db.Projects.AsNoTracking().ToListAsync());
+        Assert.Equal((9, "old", false, "https://example.com"), (project.Id, project.Slug, project.IsPublished, project.ProjectUrl));
+        Assert.Equal(9, Assert.Single(await db.ProjectMedia.AsNoTracking().ToListAsync()).ProjectId);
+        Assert.Empty(await db.Skills.ToListAsync());
+        Assert.Equal("owner", Assert.Single(await db.AdminUsers.ToListAsync()).Username);
+    }
+
+    public static TheoryData<string> BrokenBackups => ["no lists", "no profile", "same address twice", "same id twice", "image without its project", "missing text", "empty row"];
+
+    [Theory, MemberData(nameof(BrokenBackups))]
+    public async Task Restore_OfABrokenBackup_ChangesNothing(string broken)
+    {
+        var backup = broken switch
+        {
+            "no lists" => JsonSerializer.Deserialize<ContentBackup>("{}")!,
+            "no profile" => Example(bios: []),
+            "same address twice" => Example([new Project { Id = 9, Slug = "a" }, new Project { Id = 10, Slug = "a" }]),
+            "same id twice" => Example([new Project { Id = 9, Slug = "a" }, new Project { Id = 9, Slug = "b" }]),
+            "image without its project" => Example(media: [new ProjectMedia { Id = 1, ProjectId = 77 }]),
+            "missing text" => Example([new Project { Id = 9, Slug = "a", Title = null! }]),
+            _ => Example([null!]),
+        };
+        var (connection, db) = await OpenDbAsync();
+        await using var _ = connection; await using var __ = db;
+        db.Bios.Add(new Bio { FullName = "Current" });
+        db.Projects.Add(new Project { Slug = "new", Title = "New" });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        Assert.NotNull(await new EfContentBackup(db).RestoreAsync(backup));
+
+        Assert.Equal("Current", Assert.Single(await db.Bios.AsNoTracking().ToListAsync()).FullName);
+        Assert.Equal("new", Assert.Single(await db.Projects.AsNoTracking().ToListAsync()).Slug);
+    }
+
+    // ---- Prepared pages ----
+
+    [Fact]
+    public async Task Warmer_RequestsEveryPage_UnderThePublicAddress()
+    {
+        var seen = new List<string>();
+        var http = new HttpClient(new StubHandler(r =>
+        {
+            Assert.Equal("127.0.0.1", r.RequestUri!.Host);
+            seen.Add($"{r.Headers.GetValues("X-Forwarded-Proto").Single()}://{r.Headers.Host}{r.RequestUri.PathAndQuery}");
+            return r.RequestUri.AbsolutePath == "/sitemap.xml"
+                ? "<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'><url><loc>https://www.example.com/</loc></url><url><loc>https://www.example.com/project/a</loc></url></urlset>"
+                : "ok";
+        }));
+
+        Assert.Equal(5, await CacheWarmer.WarmAsync(http, new Uri("http://127.0.0.1:8080"), default));
+
+        Assert.Equal(["https://www.example.com/", "https://www.example.com/api/site", "https://www.example.com/project/a",
+            "https://www.example.com/sitemap.xml", "https://www.example.com/robots.txt"], seen.Skip(1));
+        Assert.True(CacheWarmer.Interval < CacheWarmer.PageLifetime);
+    }
+
+    private sealed class StubHandler(Func<HttpRequestMessage, string> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            => Task.FromResult(new HttpResponseMessage { Content = new StringContent(answer(request)) });
+    }
+
+    // ---- Search result text ----
+
+    [Fact]
+    public async Task HomePage_UsesTheSearchText_WhenThereIsOne()
+    {
+        async Task<PageMeta> Meta(Bio bio)
+        {
+            var bios = new FakeRepository<Bio>();
+            bios.Items.Add(bio);
+            var content = new PublicContentFacade(bios, new FakeRepository<Service>(), new FakeRepository<Experience>(), _projects,
+                new FakeRepository<Skill>(), new FakeRepository<Testimonial>(), new FakeRepository<Education>(),
+                new FakeRepository<Certification>(), new FakeRepository<ProjectMedia>(), _articles);
+            var home = new HomeController(content, new NotFoundCache(), new ConfigurationBuilder().Build(), null!);
+            return Assert.IsAssignableFrom<IPublicPage>(Assert.IsType<ViewResult>(await home.Index(default)).Model).Meta;
+        }
+
+        var written = await Meta(new Bio { FullName = "Jo", Headline = "Dev", SearchTitle = "Jo – Developer in Oslo", SearchDescription = "Hello." });
+        Assert.Equal(("Jo – Developer in Oslo", "Hello."), (written.Title, written.Description));
+        var automatic = await Meta(new Bio { FullName = "Jo", Headline = "Dev", Tagline = "I build." });
+        Assert.Equal(("Jo — Dev", "Jo — I build."), (automatic.Title, automatic.Description));
+    }
+
     /// <summary>A new content table has to be added to the backup, or named here as left out.</summary>
     [Fact]
     public void Backup_CoversEveryContentTable()

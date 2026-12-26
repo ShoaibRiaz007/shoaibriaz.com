@@ -286,6 +286,7 @@ main:focus { outline: none; }
     display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 9px;
     color: var(--text-dim) !important; text-decoration: none; font-size: .86rem; font-weight: 500; border: 1px solid var(--border);
 }
+.restore-form { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
 .quick-actions a:hover { border-color: var(--accent); color: var(--text) !important; }
 .quick-actions .icon { color: var(--accent); width: 16px; height: 16px; }
 

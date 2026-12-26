@@ -15,7 +15,7 @@ privacy policy and an interactive 3D tour of the portfolio.
 - **Articles** (`/Admin/List/articles`): written in light markup (headings, lists, code, images, links) with a preview,
   hidden drafts and optional grouping under a main guide. A new database starts with a few
   sample ones; after that the admin owns them.
-- **Backup** (`/Admin/Backup`): downloads all content as one JSON file. Sign-in accounts, statistics and uploaded files
+- **Backup** (`/Admin/Backup`): downloads all content as one JSON file. The dashboard can restore it, replacing everything. Sign-in accounts, statistics and uploaded files
   are not in it, and there is no import yet.
 - **Activity** (`/Admin/Activity`): anonymous, cookie-free page-view statistics, views per project, and the sign-in
   log, with search and paging. Records are deleted after 180 days.

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using Portfolio.Application.Abstractions;
 using Portfolio.Application.Facades;
+using Portfolio.Caching;
 using Portfolio.Hosting;
 using Portfolio.Models;
 
@@ -16,10 +17,11 @@ public class PrivacyAdminController : Controller
     private readonly IPublicContentFacade _content;
     private readonly IOutputCacheStore _cache;
     private readonly IConfiguration _config;
+    private readonly CacheWarmer? _warmer;
 
-    public PrivacyAdminController(ISitePageFacade pages, IPublicContentFacade content, IOutputCacheStore cache, IConfiguration config)
+    public PrivacyAdminController(ISitePageFacade pages, IPublicContentFacade content, IOutputCacheStore cache, IConfiguration config, CacheWarmer? warmer = null)
     {
-        _pages = pages; _content = content; _cache = cache; _config = config;
+        _pages = pages; _content = content; _cache = cache; _config = config; _warmer = warmer;
     }
 
     [HttpGet("Admin/PrivacyPolicy")]
@@ -53,6 +55,7 @@ public class PrivacyAdminController : Controller
         }
         await _pages.SaveAsync(SitePages.Privacy, model.Title ?? "", model.Body!, ct);
         await _cache.EvictByTagAsync("content", ct);
+        _warmer?.ContentChanged();
         TempData["Message"] = "Privacy policy saved. It's live at /privacy.";
         return RedirectToAction(nameof(PrivacyPolicy));
     }
@@ -63,6 +66,7 @@ public class PrivacyAdminController : Controller
     {
         await _pages.ResetAsync(SitePages.Privacy, ct);
         await _cache.EvictByTagAsync("content", ct);
+        _warmer?.ContentChanged();
         TempData["Message"] = "Privacy policy reset to the built-in text.";
         return RedirectToAction(nameof(PrivacyPolicy));
     }

@@ -17,4 +17,9 @@ public class Bio
     public string Website { get; set; } = string.Empty;
     public string ResumeUrl { get; set; } = string.Empty;
     public string ProfileImageUrl { get; set; } = string.Empty;
+
+    /// <summary>The home page's title in search results. Empty: made from the name and headline.</summary>
+    public string SearchTitle { get; set; } = string.Empty;
+    /// <summary>The text under it. Empty: made from the tagline and location.</summary>
+    public string SearchDescription { get; set; } = string.Empty;
 }
