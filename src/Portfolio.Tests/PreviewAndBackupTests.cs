@@ -90,6 +90,16 @@ public class PreviewAndBackupTests
     }
 
     [Fact]
+    public async Task ARenamedProject_ForwardsItsOldAddress()
+    {
+        _projects.Items.Add(new Project { Id = 1, Slug = "ellie-the-ellie", Title = "Ellie the Ellie" });
+        var redirect = Assert.IsType<RedirectResult>(await Site().Project("Allie-the-Ellie", default));
+        Assert.True(redirect.Permanent);
+        Assert.Equal("/project/ellie-the-ellie", redirect.Url);
+        Assert.IsType<ViewResult>(await Site().Project("ellie-the-ellie", default));
+    }
+
+    [Fact]
     public void ThePersonKeepsTheirPhoto_OnAPageWithItsOwnImage()
     {
         var bio = new Bio { FullName = "Shoaib", ProfileImageUrl = "/me.jpg" };

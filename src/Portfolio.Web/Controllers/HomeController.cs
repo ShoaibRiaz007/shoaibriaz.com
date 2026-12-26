@@ -20,6 +20,12 @@ public class HomeController : Controller
     private const int HomeArticles = 3;
     private const int RelatedArticles = 3;
 
+    /// <summary>Project addresses that changed, old to new, so links and search results keep working.</summary>
+    private static readonly Dictionary<string, string> RenamedProjects = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["allie-the-ellie"] = "ellie-the-ellie",
+    };
+
     private readonly IPublicContentFacade _content;
     private readonly NotFoundCache _notFound;
     private readonly IConfiguration _config;
@@ -82,7 +88,8 @@ public class HomeController : Controller
     public async Task<IActionResult> Project(string slug, CancellationToken ct)
     {
         var detail = await _content.GetProjectDetailAsync(slug, ct);
-        if (detail is null) return await NotFoundPageAsync(ct);
+        if (detail is null)
+            return RenamedProjects.TryGetValue(slug, out var renamed) ? RedirectPermanent($"/project/{renamed}") : await NotFoundPageAsync(ct);
 
         var p = detail.Project;
         // Prev/next follow the same admin order as the projects page.
