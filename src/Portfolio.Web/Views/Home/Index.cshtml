@@ -1,4 +1,5 @@
 @model HomeViewModel
+@inject Portfolio.Application.Abstractions.IEmailSender EmailSender
 @{
     Layout = "_SiteLayout";
     var bio = Model.Bio;
@@ -406,6 +407,7 @@
     </section>
 }
 
+@{ var canMessage = EmailSender.IsConfigured; }
 <section class="section" id="contact" aria-labelledby="contact-title">
     <div class="container">
         <div class="card contact-band" data-enter="card" data-pointer="spotlight" data-pointer-area>
@@ -428,7 +430,7 @@
                 <p class="muted contact-privacy">This site keeps only anonymous, cookie-free visit counts. <a href="/privacy">Privacy</a></p>
             </div>
             <div class="hero-actions flush">
-                @if (!string.IsNullOrWhiteSpace(bio.Email)) { <a class="btn btn-primary" data-pointer="magnet" href="mailto:@bio.Email">Email me</a> }
+                @if (!string.IsNullOrWhiteSpace(bio.Email)) { <a class="btn btn-primary" data-pointer="magnet" href="@(canMessage ? "/contact" : $"mailto:{bio.Email}")">@(canMessage ? "Send a message" : "Email me")</a> }
                 @if (!string.IsNullOrWhiteSpace(bio.LinkedIn)) { <a class="btn btn-ghost" href="@bio.LinkedIn" target="_blank" rel="me noopener">LinkedIn ↗</a> }
             </div>
         </div>

@@ -8,13 +8,15 @@ privacy policy and an interactive 3D tour of the portfolio.
 ## Features
 
 - **Public site:** home page (with featured case studies and featured technical articles), projects with search, area filters and "Show more", project case studies with image and video galleries, technical articles hub (`/articles`, `/article/{slug}`), CV page, privacy policy, sitemap (`GET`/`HEAD`) and robots.txt (`GET`/`HEAD`), plus immutable caching on content-hashed (`?v=`) static assets.
-- **SEO:** schema.org `Person` / `WebSite` / `ProfilePage` / `ProfessionalService` / `TechArticle` JSON-LD data, Open Graph tags, canonical URLs, optional Google Search Console verification tag.
+- **SEO:** schema.org `Person` / `WebSite` / `ProfilePage` / `ProfessionalService` / `TechArticle` JSON-LD data, Open Graph tags, canonical URLs, optional Google Search Console verification tag, and a drawn share image (`/preview/...`) for each article and for projects without a cover.
 - **Admin panel** (`/Admin`): edit the profile, projects, articles, experience, skills, services, education, certifications,
   testimonials and the privacy policy; reorder and hide items; guided project editor with multi-file uploads, cover
   selection and captions.
 - **Articles** (`/Admin/List/articles`): written in light markup (headings, lists, code, images, links) with a preview,
   hidden drafts and optional grouping under a main guide. `ArticleSeedData` fills an empty table once; after that the
   admin owns them.
+- **Backup** (`/Admin/Backup`): downloads all content as one JSON file. Sign-in accounts, statistics and uploaded files
+  are not in it, and there is no import yet.
 - **Activity** (`/Admin/Activity`): anonymous, cookie-free page-view statistics, views per project, and the sign-in
   log, with search and paging. Records are deleted after 180 days.
 - **3D tour** (`/world`): three.js scene built with Vite.
@@ -81,6 +83,7 @@ startup. Sign in at `/Account/Login` with username `admin` (or `Admin:Username`)
 | Admin username | `Admin__Username` | Defaults to `admin`. |
 | Admin password | `Admin__Password` | Required on first run, to create the admin account. |
 | Cloudinary | `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` | Optional; without them uploads are stored on local disk. |
+| Contact form | `Email__CloudflareAccountId`, `Email__CloudflareApiToken`, `Email__From`, `Email__To` | Optional. Sends through [Cloudflare Email Service](https://developers.cloudflare.com/email-service/): a token with only *Email Sending Write*, and a sender on a domain set up there, e.g. `contact@shoaibriaz.com`. `/contact` appears once the first three are set. `Email__To` defaults to the profile's email and must be a verified destination address in Cloudflare. |
 | Telemetry retention | `Telemetry__RetentionDays` | Days to keep visit and sign-in records. Default 180. |
 | Search Console verification | `Google__SiteVerification` | Optional `<meta name="google-site-verification">` token (`Google:SiteVerification`). |
 | Port | `PORT` | Default 8080. |

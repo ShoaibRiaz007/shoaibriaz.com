@@ -10,6 +10,7 @@ using Portfolio.Application.Facades;
 using Portfolio.Domain.Services;
 using Portfolio.Hosting;
 using Portfolio.Models;
+using Portfolio.Previews;
 
 namespace Portfolio.Controllers;
 
@@ -85,8 +86,8 @@ public class HomeController : Controller
         var p = detail.Project;
         // Prev/next follow the same admin order as the projects page.
         var (previous, next) = PublicSite.Neighbours(detail.Projects, p.Slug);
-        // The share preview uses the same cover as the page and the project card (none: the profile photo).
-        var cover = string.IsNullOrWhiteSpace(p.ImageUrl) ? null : p.ImageUrl;
+        // The share preview uses the same cover as the page and the project card (none: an image with the title).
+        var cover = string.IsNullOrWhiteSpace(p.ImageUrl) ? PublicSite.PreviewPath("project", p.Slug) : p.ImageUrl;
         return View(new ProjectDetailViewModel
         {
             Project = p,
@@ -199,8 +200,31 @@ public class HomeController : Controller
                 $"{article.Title} — {bio.FullName}",
                 PublicSite.Truncate(article.Summary, PublicSite.DescriptionMax),
                 $"/article/{article.Slug}",
-                Type: "article"),
+                PublicSite.PreviewPath("article", article.Slug), "article"),
         });
+    }
+
+    /// <summary>The image shown when a link to an article, or to a project without a cover, is shared.</summary>
+    [HttpGet("/preview/{kind:regex(^(article|project)$)}/{slug}.png"), HttpHead("/preview/{kind:regex(^(article|project)$)}/{slug}.png")]
+    [OutputCache(PolicyName = "preview-image")]
+    public async Task<IActionResult> Preview(string kind, string slug, CancellationToken ct)
+    {
+        (string Topic, string Title, Domain.Entities.Bio Bio)? page = null;
+        if (kind == "article")
+        {
+            var (articles, bio) = await _content.GetArticlesAsync(ct);
+            if (articles.FirstOrDefault(a => a.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase)) is { } a) page = (a.Category, a.Title, bio);
+        }
+        else
+        {
+            var data = await _content.GetProjectsAsync(ct);
+            if (data.Projects.FirstOrDefault(p => p.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase)) is { } p) page = (p.Category, p.Title, data.Bio);
+        }
+        if (page is not { } found) return NotFound();
+
+        var site = new Uri(PublicSite.Origin(found.Bio, Request)).Host;
+        if (site.StartsWith("www.")) site = site[4..];
+        return File(PreviewImage.Render(found.Topic, found.Title, found.Bio.FullName, site), "image/png");
     }
 
     [HttpGet("/sitemap.xml"), HttpHead("/sitemap.xml")]

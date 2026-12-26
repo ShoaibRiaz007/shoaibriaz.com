@@ -1,4 +1,5 @@
 @model IPublicPage
+@using Portfolio.Previews
 @inject Microsoft.Extensions.Configuration.IConfiguration Config
 @{
     var bio = Model.Bio;
@@ -43,6 +44,12 @@
     @if (hasImage)
     {
         <meta property="og:image" content="@image" />
+        @if (meta.Image?.StartsWith("/preview/") == true)
+        {
+            <meta property="og:image:width" content="@PreviewImage.Width" />
+            <meta property="og:image:height" content="@PreviewImage.Height" />
+            <meta property="og:image:alt" content="@meta.Title" />
+        }
     }
     <meta name="twitter:card" content="@(hasImage ? "summary_large_image" : "summary")" />
     <link rel="icon" href="~/favicon.ico" />

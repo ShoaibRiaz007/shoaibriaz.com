@@ -179,6 +179,9 @@ public static class PublicSite
     private static readonly Regex ProofPattern = new(@"^\s*([~≈<>+$€£]?[0-9][^\s]*(?:\s+[–—-]\s*[0-9][^\s]*)?)(.*)$",
         RegexOptions.Compiled | RegexOptions.Singleline);
 
+    /// <summary>Address of the share image drawn for an article, or for a project without a cover.</summary>
+    public static string PreviewPath(string kind, string slug) => $"/preview/{kind}/{slug}.png";
+
     /// <summary>A Cloudinary image scaled down to <paramref name="width"/> and sent in a format the browser prefers.
     /// Other addresses are returned as they are, and so are GIFs, which Cloudinary can make larger.</summary>
     public static string SizedImage(string url, int width)
@@ -239,6 +242,9 @@ public static class PublicSite
                 ["datePublished"] = published?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             });
         }
+        // A project's or article's image shows that page, not the owner.
+        var portrait = project is null && article is null ? image
+            : string.IsNullOrWhiteSpace(bio.ProfileImageUrl) ? null : Absolute(origin, bio.ProfileImageUrl);
         var person = Compact(new()
         {
             ["@type"] = "Person",
@@ -248,7 +254,7 @@ public static class PublicSite
             ["jobTitle"] = facts is null ? null : role,
             ["description"] = string.IsNullOrWhiteSpace(bio.Tagline) ? null : bio.Tagline.Trim(),
             ["disambiguatingDescription"] = disambiguation,
-            ["image"] = image,
+            ["image"] = portrait,
             ["worksFor"] = facts?.Employer is { } employer ? new Dictionary<string, object?> { ["@type"] = "Organization", ["name"] = employer } : null,
             ["alumniOf"] = facts is { Schools.Count: > 0 }
                 ? facts.Schools.Select(s => new Dictionary<string, object?> { ["@type"] = "EducationalOrganization", ["name"] = s }).ToList()

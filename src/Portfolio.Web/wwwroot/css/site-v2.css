@@ -946,3 +946,17 @@ pre code {
     padding: 0;
     border-radius: 0;
 }
+
+/* Contact form */
+.contact-page { padding-bottom: 96px; }
+.contact-form { display: grid; gap: 20px; max-width: 640px; }
+.contact-field { display: grid; gap: 6px; }
+.contact-field label { font-weight: 600; font-size: 14px; }
+.contact-field input, .contact-field textarea { width: 100%; padding: 12px 14px; font: inherit; font-size: 16px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.contact-field textarea { resize: vertical; min-height: 160px; }
+.contact-field [aria-invalid="true"] { border-color: var(--warn); }
+.contact-error { font-size: 14px; }
+.contact-error::before { content: "⚠ "; }
+.contact-form .btn { justify-self: start; }
+.contact-trap { position: absolute; left: -9999px; }
+.form-status { max-width: 640px; margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--warn); border-radius: var(--radius-sm); }

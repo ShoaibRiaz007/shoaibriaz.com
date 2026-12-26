@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -461,6 +463,24 @@ public class AdminController : Controller
             return await RedisplayAsync(model, _admin.GetArticleAsync, ct);
         }
         return await SaveAndReturnAsync(ContentKind.Articles, () => _admin.SaveArticleAsync(model, ct), "Article saved.", ct);
+    }
+
+    // ---- Backup ----
+
+    private static readonly JsonSerializerOptions BackupJson = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,   // a downloaded file, never placed in a page
+    };
+
+    /// <summary>All content as one JSON file. It holds hidden items and contact details, so it is never cached.</summary>
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Backup([FromServices] IContentBackup backup, CancellationToken ct)
+    {
+        var content = await backup.ReadAsync(ct);
+        return File(JsonSerializer.SerializeToUtf8Bytes(content, BackupJson), "application/json",
+            $"portfolio-backup-{content.CreatedAt:yyyy-MM-dd-HHmm}.json");
     }
 
     [HttpPost]
